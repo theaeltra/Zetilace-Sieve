@@ -1,0 +1,43 @@
+{
+  "name": "@zetilace/sieve-resolver-wasi",
+  "version": "1.0.1",
+  "description": "Android WASI fallback binding for Zetilace Sieve's oxc-resolver integration.",
+  "license": "MIT",
+  "author": "Zetilace Group",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theaeltra/Zetilace-Sieve.git",
+    "directory": "packages/resolver-wasi"
+  },
+  "homepage": "https://github.com/theaeltra/Zetilace-Sieve#readme",
+  "bugs": {
+    "url": "https://github.com/theaeltra/Zetilace-Sieve/issues"
+  },
+  "os": [
+    "android"
+  ],
+  "main": "index.cjs",
+  "files": [
+    "index.cjs",
+    "README.md",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/sync-binding.mjs",
+    "prepack": "node scripts/sync-binding.mjs"
+  },
+  "dependencies": {
+    "@emnapi/core": "2.0.0-beta.3",
+    "@emnapi/runtime": "2.0.0-beta.3",
+    "@napi-rs/wasm-runtime": "1.2.7"
+  },
+  "devDependencies": {
+    "@oxc-resolver/binding-wasm32-wasi": "11.25.0"
+  }
+}

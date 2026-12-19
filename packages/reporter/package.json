@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-reporter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deterministic JSON, SARIF, and offline editorial HTML reporting for Zetilace Sieve.",
   "license": "MIT",
   "author": "Zetilace Group",

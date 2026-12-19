@@ -1,6 +1,6 @@
 {
   "name": "zetilace-sieve-monorepo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Deterministic, local-first software dependency intelligence for the TypeScript & JavaScript ecosystem.",
   "license": "MIT",

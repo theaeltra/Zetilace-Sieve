@@ -4,6 +4,16 @@ All notable changes to **Zetilace Sieve** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) alongside JSON output `schemaVersion` (`1.0.0`).
 
+## [1.0.1] - 2026-12-20
+
+### Fixed
+- Android/Termux ARM64 installs no longer force `@oxc-resolver/binding-wasm32-wasi` as a mandatory dependency.
+- `@zetilace/sieve-analyzer` now has an Android-only fallback through `@zetilace/sieve-resolver-wasi` when the native `oxc-resolver` binding cannot load.
+- Added package packaging coverage for platform-safe fallback dependencies.
+
+### Compatibility
+- JSON `schemaVersion` remains `1.0.0`; this is a package/runtime compatibility patch, not a data-contract change.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

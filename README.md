@@ -3,7 +3,7 @@
 > **From declared packages to proven reachability.**  
 > Deterministic, local-first software dependency intelligence for the TypeScript & JavaScript ecosystem — built by **Zetilace** (*Labs × Systems*). *From First Logic to Infinite Scale.*
 
-[![Status: v1.0.0](https://img.shields.io/badge/status-v1.0.0-D97757?style=flat-square)](#roadmap)
+[![Status: v1.0.1](https://img.shields.io/badge/status-v1.0.1-D97757?style=flat-square)](#roadmap)
 [![Ecosystem: TypeScript / JS](https://img.shields.io/badge/ecosystem-TS_%2F_JS-191919?style=flat-square)](#supported-ecosystems--lockfiles)
 [![Mode: Local-First & Offline](https://img.shields.io/badge/mode-local--first_%2F_offline-5C5A55?style=flat-square)](#privacy--offline-guarantee)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2E5A44?style=flat-square)](LICENSE)
@@ -52,7 +52,7 @@ pnpm add -D @zetilace/sieve
 pnpm add -g @zetilace/sieve
 ```
 
-> **Release status:** v1.0.0 is the first stable release; all eight workspace packages are versioned `1.0.0` against JSON `schemaVersion` `1.0.0`. Registry publication of `@zetilace/sieve@1.0.0` and `@zetilace/sieve-mcp@1.0.0` is performed from the tagged release commit. You can always build and run directly from this monorepo:
+> **Release status:** v1.0.1 is the Android/ARM64 compatibility patch. The eight core workspace packages and optional Android fallback are versioned `1.0.1`, while JSON remains `schemaVersion: "1.0.0"`. Registry publication is performed from the tagged release commit. You can always build and run directly from this monorepo:
 
 ```bash
 pnpm install --frozen-lockfile

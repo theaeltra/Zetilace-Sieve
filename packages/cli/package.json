@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zetilace Sieve CLI \u2014 deterministic, local-first dependency intelligence (zsieve / sieve).",
   "license": "MIT",
   "author": "Zetilace Group",

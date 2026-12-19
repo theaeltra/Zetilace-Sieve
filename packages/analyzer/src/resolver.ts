@@ -72,6 +72,29 @@ type OxcResolverModule = typeof import("oxc-resolver");
 
 let cachedResolverModule: OxcResolverModule | undefined;
 
+function isResolverBindingModule(candidate: unknown): candidate is OxcResolverModule {
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    "ResolverFactory" in candidate &&
+    typeof (candidate as { ResolverFactory?: unknown }).ResolverFactory === "function"
+  );
+}
+
+function loadResolverFallback(nodeRequire: NodeRequire, primaryError: unknown): OxcResolverModule {
+  // The Android-only fallback bundles the MIT-licensed WASI binding without
+  // forcing non-wasm platforms to install an incompatible package.
+  try {
+    const candidate = nodeRequire("@zetilace/sieve-resolver-wasi") as unknown;
+    if (isResolverBindingModule(candidate)) {
+      return candidate;
+    }
+  } catch {
+    // Report the original native/oxc-resolver failure below.
+  }
+  throw primaryError;
+}
+
 function loadResolverModule(): OxcResolverModule {
   if (cachedResolverModule === undefined) {
     const nodeRequire = createRequire(import.meta.url);
@@ -91,22 +114,9 @@ function loadResolverModule(): OxcResolverModule {
         cachedResolverModule = nodeRequire("oxc-resolver") as OxcResolverModule;
       } catch (primaryError) {
         // Platforms where the native addon is unavailable (for example Termux
-        // ARM64) skip oxc-resolver's optional WASI package during install. The
-        // explicit dependency below guarantees the fallback can still load.
-        try {
-          const wasmBinding = nodeRequire("@oxc-resolver/binding-wasm32-wasi") as unknown;
-          if (
-            typeof wasmBinding !== "object" ||
-            wasmBinding === null ||
-            !("ResolverFactory" in wasmBinding) ||
-            typeof wasmBinding.ResolverFactory !== "function"
-          ) {
-            throw primaryError;
-          }
-          cachedResolverModule = wasmBinding as OxcResolverModule;
-        } catch {
-          throw primaryError;
-        }
+        // ARM64) load the Android-only WASI fallback installed as an optional
+        // dependency by the analyzer package.
+        cachedResolverModule = loadResolverFallback(nodeRequire, primaryError);
       }
     } finally {
       process.emitWarning = originalEmitWarning;

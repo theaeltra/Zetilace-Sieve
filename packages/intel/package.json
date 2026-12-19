@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-intel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline OSV advisory cache and package metadata intelligence for Zetilace Sieve.",
   "license": "MIT",
   "author": "Zetilace Group",

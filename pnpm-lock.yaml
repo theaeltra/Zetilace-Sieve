@@ -203,9 +203,6 @@ importers:
       '@babel/parser':
         specifier: 8.1.9
         version: 8.1.9
-      '@oxc-resolver/binding-wasm32-wasi':
-        specifier: 11.25.0
-        version: 11.25.0
       '@zetilace/sieve-graph':
         specifier: workspace:*
         version: link:../graph
@@ -222,6 +219,10 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+    optionalDependencies:
+      '@zetilace/sieve-resolver-wasi':
+        specifier: workspace:*
+        version: link:../resolver-wasi
 
   packages/cli:
     dependencies:
@@ -379,6 +380,22 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+
+  packages/resolver-wasi:
+    dependencies:
+      '@emnapi/core':
+        specifier: 2.0.0-beta.3
+        version: 2.0.0-beta.3
+      '@emnapi/runtime':
+        specifier: 2.0.0-beta.3
+        version: 2.0.0-beta.3
+      '@napi-rs/wasm-runtime':
+        specifier: 1.2.7
+        version: 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
+    devDependencies:
+      '@oxc-resolver/binding-wasm32-wasi':
+        specifier: 11.25.0
+        version: 11.25.0
 
 packages:
 

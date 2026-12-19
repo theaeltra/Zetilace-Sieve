@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-analyzer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AST usage analyzer for Zetilace Sieve \u2014 oxc parsing, module resolution, and framework adapters.",
   "license": "MIT",
   "author": "Zetilace Group",
@@ -39,10 +39,12 @@
   },
   "dependencies": {
     "@babel/parser": "8.1.9",
-    "@oxc-resolver/binding-wasm32-wasi": "11.25.0",
     "@zetilace/sieve-graph": "workspace:*",
     "oxc-parser": "0.163.0",
     "oxc-resolver": "11.25.0"
+  },
+  "optionalDependencies": {
+    "@zetilace/sieve-resolver-wasi": "workspace:*"
   },
   "devDependencies": {
     "tsup": "9.0.0",

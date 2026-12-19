@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-impact",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline .d.ts public API surface diff and affected call-site mapping for Zetilace Sieve.",
   "license": "MIT",
   "author": "Zetilace Group",
