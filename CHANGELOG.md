@@ -36,8 +36,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Repository policies: `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE` (MIT), and `docs/DESIGN_SYSTEM.md`, `docs/SPEC.md`, `docs/SCHEMA.md`, `docs/ARCHITECTURE.md`.
 
 ### Changed
-- All workspace packages (`graph`, `analyzer`, `intel`, `reporter`, `reachability`, `impact`, `cli`, `mcp`) are versioned `1.0.0`, published with `publishConfig.access: "public"`, and declare `license: "MIT"` plus canonical `repository`, `homepage`, and `bugs` metadata pointing to `Zetilace-Group/Zetilace-Sieve`.
-- Canonical repository links across README, CONTRIBUTING, SECURITY, PROGRESS, design system, SARIF `HELP_URI`, and the HTML report footer now point to `github.com/Zetilace-Group/Zetilace-Sieve`.
+- All workspace packages (`graph`, `analyzer`, `intel`, `reporter`, `reachability`, `impact`, `cli`, `mcp`) are versioned `1.0.0`, published with `publishConfig.access: "public"`, and declare `license: "MIT"` plus canonical `repository`, `homepage`, and `bugs` metadata pointing to `theaeltra/Zetilace-Sieve`.
+- Canonical repository links across README, CONTRIBUTING, SECURITY, PROGRESS, design system, SARIF `HELP_URI`, and the HTML report footer now point to `github.com/theaeltra/Zetilace-Sieve`.
 - README now reflects the complete v0.3 implementation state, installation and source-build paths, full CLI reference, MCP server reference, self-audit dependency counts, and MIT license notice.
 - `docs/ARCHITECTURE.md` documents the isolated `@zetilace/sieve-mcp` package, stdio tools, and read-only path-containment model.
 - `docs/TEARDOWN_METHODOLOGY.md` clarifies the 3–5 repository benchmark portfolio and exact offline reproduction commands.
@@ -55,4 +55,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - All workspace packages share a single version (`1.0.0` for this release) and the JSON contract is fixed at `schemaVersion: "1.0.0"`.
 - Versions are bumped together; breaking schema changes require a major version bump and an update to `docs/SCHEMA.md`.
 
-[1.0.0]: https://github.com/Zetilace-Group/Zetilace-Sieve/releases/tag/v1.0.0
+[1.0.0]: https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.0

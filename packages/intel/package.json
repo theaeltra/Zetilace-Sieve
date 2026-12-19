@@ -6,12 +6,12 @@
   "author": "Zetilace Group",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Zetilace-Group/Zetilace-Sieve.git",
+    "url": "git+https://github.com/theaeltra/Zetilace-Sieve.git",
     "directory": "packages/intel"
   },
-  "homepage": "https://github.com/Zetilace-Group/Zetilace-Sieve#readme",
+  "homepage": "https://github.com/theaeltra/Zetilace-Sieve#readme",
   "bugs": {
-    "url": "https://github.com/Zetilace-Group/Zetilace-Sieve/issues"
+    "url": "https://github.com/theaeltra/Zetilace-Sieve/issues"
   },
   "type": "module",
   "engines": {

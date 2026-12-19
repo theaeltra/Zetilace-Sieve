@@ -214,7 +214,7 @@ Built under **Zetilace** — *From First Logic to Infinite Scale.*
 - **Built for Compounding Scale** — clean schema contracts ready for CI and AI agents.
 - **Open & Accountable** — honest `INDETERMINATE` reporting and reproducible methods.
 
-Website: [zetilace.vercel.app](https://zetilace.vercel.app/) · GitHub: [@Zetilace-Group](https://github.com/Zetilace-Group) · LinkedIn: [Zetilace](https://linkedin.com/company/zetilace) · Email: `zetilace-hq@gmail.com`
+Website: [zetilace.vercel.app](https://zetilace.vercel.app/) · GitHub: [@theaeltra](https://github.com/theaeltra) · LinkedIn: [Zetilace](https://linkedin.com/company/zetilace) · Email: `zetilace-hq@gmail.com`
 
 ## License
 

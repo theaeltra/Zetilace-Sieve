@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Zetilace-Group/Zetilace-Sieve.git"
+    "url": "git+https://github.com/theaeltra/Zetilace-Sieve.git"
   },
-  "homepage": "https://github.com/Zetilace-Group/Zetilace-Sieve#readme",
+  "homepage": "https://github.com/theaeltra/Zetilace-Sieve#readme",
   "bugs": {
-    "url": "https://github.com/Zetilace-Group/Zetilace-Sieve/issues"
+    "url": "https://github.com/theaeltra/Zetilace-Sieve/issues"
   },
   "type": "module",
   "packageManager": "pnpm@12.30.1",
