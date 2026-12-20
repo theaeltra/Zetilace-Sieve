@@ -1,6 +1,6 @@
 # Installation and Usage Guide
 
-This guide covers installation and command usage for **Zetilace Sieve v1.0.1** with npm, pnpm, Yarn, and Bun, plus the optional MCP server.
+This guide covers installation and command usage for **Zetilace Sieve v1.0.2 (LTS)** with npm, pnpm, Yarn, and Bun, plus the optional MCP server.
 
 - CLI package: [`@zetilace/sieve`](https://www.npmjs.com/package/@zetilace/sieve)
 - MCP package: [`@zetilace/sieve-mcp`](https://www.npmjs.com/package/@zetilace/sieve-mcp)
@@ -10,9 +10,10 @@ This guide covers installation and command usage for **Zetilace Sieve v1.0.1** w
 
 - **Node.js `>=22.18.0`** is required to run Sieve. Use Node.js as the execution runtime, including when Bun is used to install packages.
 - Supported package managers for installation: npm, pnpm, Yarn, and Bun.
+- `v1.0.2` is the current LTS release for all supported platforms: macOS, Linux, Windows, and Android/Termux ARM64. The npm `latest` and `lts` dist-tags point to `1.0.2`.
 - Sieve is local-first. It does not upload project files or make network requests during analysis. Package managers need registry access to install the published packages; OSV data is imported separately from a local snapshot.
 - Android/Termux ARM64 is supported starting with v1.0.1. The analyzer uses an optional Android-only WASI resolver fallback when the native resolver cannot load.
-- The JSON report contract remains `schemaVersion: "1.0.0"` across package release `1.0.1`.
+- The JSON report contract remains `schemaVersion: "1.0.0"` across package release `1.0.2`.
 
 Check the active runtime before installing:
 
@@ -22,26 +23,26 @@ node --version
 
 ## 2. Install the CLI
 
-Install Sieve locally in the repository you want to analyze. Pinning `1.0.1` makes the setup reproducible; omit `@1.0.1` if you intentionally want the current `latest` release.
+Install Sieve locally in the repository you want to analyze. Pinning `1.0.2` makes the setup reproducible; omit `@1.0.2` or use `@lts` to follow the LTS release line.
 
 ### npm
 
 ```bash
-npm install --save-dev @zetilace/sieve@1.0.1
+npm install --save-dev @zetilace/sieve@1.0.2
 npm exec -- sieve --version
 ```
 
 ### pnpm
 
 ```bash
-pnpm add --save-dev @zetilace/sieve@1.0.1
+pnpm add --save-dev @zetilace/sieve@1.0.2
 pnpm exec sieve --version
 ```
 
 ### Yarn
 
 ```bash
-yarn add --dev @zetilace/sieve@1.0.1
+yarn add --dev @zetilace/sieve@1.0.2
 yarn run sieve --version
 ```
 
@@ -50,7 +51,7 @@ yarn run sieve --version
 Bun can install the package, while Node.js remains the supported runtime for execution:
 
 ```bash
-bun add --dev @zetilace/sieve@1.0.1
+bun add --dev @zetilace/sieve@1.0.2
 node ./node_modules/@zetilace/sieve/dist/index.js --version
 ```
 
@@ -60,13 +61,13 @@ These commands download the CLI into the package manager's temporary execution c
 
 ```bash
 # npm
-npm exec --yes --package=@zetilace/sieve@1.0.1 -- sieve --version
+npm exec --yes --package=@zetilace/sieve@1.0.2 -- sieve --version
 
 # pnpm
-pnpm dlx @zetilace/sieve@1.0.1 --version
+pnpm dlx @zetilace/sieve@1.0.2 --version
 
 # Yarn
-yarn dlx @zetilace/sieve@1.0.1 --version
+yarn dlx @zetilace/sieve@1.0.2 --version
 ```
 
 For Bun, use the Bun install steps above and invoke the installed CLI through Node.js. Do not force the CLI to run under Bun; Node.js is the documented runtime.
@@ -379,7 +380,7 @@ Example CI step:
 
 ```bash
 npm ci
-npm exec --yes --package=@zetilace/sieve@1.0.1 -- sieve scan . \
+npm exec --yes --package=@zetilace/sieve@1.0.2 -- sieve scan . \
   --offline --format sarif --out sieve.sarif --fail-on phantom
 ```
 
@@ -391,16 +392,16 @@ The MCP companion is a separate package and is not included in the core CLI depe
 
 ```bash
 # npm
-npm install --save-dev @zetilace/sieve-mcp@1.0.1
+npm install --save-dev @zetilace/sieve-mcp@1.0.2
 
 # pnpm
-pnpm add --save-dev @zetilace/sieve-mcp@1.0.1
+pnpm add --save-dev @zetilace/sieve-mcp@1.0.2
 
 # Yarn
-yarn add --dev @zetilace/sieve-mcp@1.0.1
+yarn add --dev @zetilace/sieve-mcp@1.0.2
 
 # Bun package manager
-bun add --dev @zetilace/sieve-mcp@1.0.1
+bun add --dev @zetilace/sieve-mcp@1.0.2
 node ./node_modules/@zetilace/sieve-mcp/dist/index.js --version
 ```
 
@@ -442,7 +443,7 @@ Alternatively, launch through npm without a local MCP install:
   "mcpServers": {
     "sieve": {
       "command": "npx",
-      "args": ["--yes", "@zetilace/sieve-mcp@1.0.1", "--root", "/absolute/path/to/project"]
+      "args": ["--yes", "@zetilace/sieve-mcp@1.0.2", "--root", "/absolute/path/to/project"]
     }
   }
 }
@@ -465,7 +466,7 @@ All tools are read-only, validate strict input schemas, return deterministic JSO
 - Use a supported Node.js version even if another tool is used to install packages.
 - Yarn Plug'n'Play and strict package-manager isolation are supported where the manager exposes declared dependencies to Node's package resolution. If a PnP environment cannot expose a package binary, use `yarn run sieve` from the project or Yarn's `node` wrapper.
 - For Bun, install with Bun but launch the CLI using Node.js as shown above.
-- On Android/Termux ARM64, use v1.0.1 or later. Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
+- On Android/Termux ARM64, use v1.0.1 or later (v1.0.2 is the current LTS). Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
 - For troubleshooting, capture `node --version`, package-manager version, OS/CPU (`node -p '`${process.platform}/${process.arch}`'`), the exact install command, and the complete error output.
 
 ## 9. Build and verify from source

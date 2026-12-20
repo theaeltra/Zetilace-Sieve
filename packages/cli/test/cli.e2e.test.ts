@@ -211,7 +211,7 @@ describe("zsieve CLI (E2E)", () => {
     const version = runCli(["--version"]);
     expect(version.status).toBe(0);
     expect(version.stderr).toBe("");
-    expect(version.stdout.trim()).toBe("1.0.1");
+    expect(version.stdout.trim()).toBe("1.0.2");
 
     const help = runCli(["--help"]);
     expect(help.status).toBe(0);

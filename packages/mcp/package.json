@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Optional read-only MCP server exposing Zetilace Sieve dependency intelligence tools.",
   "license": "MIT",
   "author": "Zetilace Group",

@@ -4,7 +4,10 @@ All notable changes to **Zetilace Sieve** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) alongside JSON output `schemaVersion` (`1.0.0`).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-21
+
+### LTS
+- Long-term support release for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64), published at version `1.0.2` across all nine packages. On Android/Termux ARM64 the optional WASI resolver fallback remains active; on other platforms the native `oxc-resolver` bindings are used and the Android-only fallback package is skipped.
 
 ### Added
 - Standalone HTML report **Route Graph** view: inline SVG dependency route visualization in four columns (`WORKSPACE`, `DIRECT DEPENDENCIES`, `EVIDENCE / ADAPTER`, `TRANSITIVE / CYCLES`) with deterministic pagination, status filters, node/path search, fit/zoom/pan controls, pan/zoom reset, a Node Inspector with proof/evidence/shortest-route details and `Jump to table row`, and print-safe fallback to the tabular ledger.
@@ -20,7 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - `report`, `scan`, `reach`, and `impact` accept `--lang en|id` for initial HTML report language, and `trace`, `unused`, `cycles`, `scan`, `report`, `reach`, and `impact` accept `-o/--out` and `-O/--open`.
 - CLI help now lists Quick Commands and shared shorthands first. Existing commands, long flags, aliases, and exit-code behavior remain backward compatible.
-- JSON report contract remains `schemaVersion: "1.0.0"`; package version remains `1.0.1` until a separate release.
+### Compatibility
+- JSON report contract remains `schemaVersion: "1.0.0"`; all workspace packages share version `1.0.2`. Node.js `>=22.18.0` is required.
 
 ## [1.0.1] - 2026-12-20
 
@@ -80,7 +84,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HTML report escaping, offline-only assets, file-size guards, iterative graph algorithms, and honest `INDETERMINATE` downgrades for dynamic code remain enforced.
 
 ## Version Policy
-- All workspace packages share a single version (`1.0.0` for this release) and the JSON contract is fixed at `schemaVersion: "1.0.0"`.
+- All workspace packages share a single version (`1.0.2` for this LTS release) and the JSON contract is fixed at `schemaVersion: "1.0.0"`.
 - Versions are bumped together; breaking schema changes require a major version bump and an update to `docs/SCHEMA.md`.
 
 [1.0.0]: https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.0

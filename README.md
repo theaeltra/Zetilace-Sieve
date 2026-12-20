@@ -3,7 +3,7 @@
 > **From declared packages to proven reachability.**  
 > Deterministic, local-first dependency intelligence for the TypeScript and JavaScript ecosystem — built by **Zetilace** (*Labs × Systems*). *From First Logic to Infinite Scale.*
 
-[![Release: v1.0.1](https://img.shields.io/badge/release-v1.0.1-D97757?style=flat-square)](https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.1)
+[![Release: v1.0.2 LTS](https://img.shields.io/badge/release-v1.0.2_LTS-D97757?style=flat-square)](https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.2)
 [![Ecosystem: TypeScript / JavaScript](https://img.shields.io/badge/ecosystem-TypeScript_%2F_JavaScript-191919?style=flat-square)](#supported-ecosystems)
 [![Mode: Local-first](https://img.shields.io/badge/mode-local--first_%2F_offline-5C5A55?style=flat-square)](#privacy-and-offline-guarantee)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2E5A44?style=flat-square)](LICENSE)
@@ -71,7 +71,7 @@ Binary `bun.lockb` files are not supported; Sieve reports an explicit input erro
 
 ## Release and documentation
 
-Current release: **v1.0.1**. It includes the Android/Termux ARM64 installation fix; the JSON contract remains `schemaVersion: 1.0.0`.
+Current LTS release: **v1.0.2**, long-term support for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64). It includes the interactive Route Graph, EN/ID bilingual HTML report UI, shorter CLI commands and flags, and the Android/Termux ARM64 optional WASI resolver fallback. The JSON contract remains `schemaVersion: 1.0.0`.
 
 - [Installation and complete command guide](docs/INSTALLATION_AND_USAGE.md)
 - [Product specification](docs/SPEC.md)

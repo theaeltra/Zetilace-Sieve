@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-reachability",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Lazy TypeScript call-graph reachability proofs for Zetilace Sieve.",
   "license": "MIT",
   "author": "Zetilace Group",
