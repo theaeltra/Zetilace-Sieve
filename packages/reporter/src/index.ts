@@ -14,8 +14,23 @@ export type {
 } from "@zetilace/sieve-graph";
 export type { HtmlRenderOptions } from "./html.js";
 export { escapeHtml, renderHtml } from "./html.js";
+export type { ReportLocale, TranslationParams } from "./i18n.js";
+export {
+  I18N_DICT,
+  REPORT_LANG_STORAGE_KEY,
+  resolveReportLocale,
+  translateReportText,
+} from "./i18n.js";
 export type { JsonRenderOptions } from "./json.js";
 export { renderJson } from "./json.js";
+export type {
+  RouteGraphData,
+  RouteGraphDuplicate,
+  RouteGraphEvidence,
+  RouteGraphRecord,
+  RouteGraphWorkspace,
+} from "./route-graph.js";
+export { buildRouteGraphData } from "./route-graph.js";
 export { renderSarif } from "./sarif.js";
 export type { TerminalRenderOptions } from "./terminal.js";
 export { renderTerminal } from "./terminal.js";

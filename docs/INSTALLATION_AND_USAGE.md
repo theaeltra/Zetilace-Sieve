@@ -89,11 +89,58 @@ yarn run sieve --version
 node ./node_modules/@zetilace/sieve/dist/index.js --version
 ```
 
-The CLI exposes two equivalent binaries: `sieve` and `zsieve`. Use `zsieve` if another installed tool already uses the name `sieve`. The command examples below use `sieve` as shorthand; prefix it with the package-manager runner above when it is installed locally.
+The CLI exposes three equivalent binaries: `sieve`, `zsieve`, and `zs`. Use `zsieve` or `zs` if another installed tool already uses the name `sieve`. The command examples below use `sieve` as shorthand; prefix it with the package-manager runner above when it is installed locally.
 
-## 3. First scan
+## 3. Quick commands
 
-Run commands from the repository root, or pass its path as the final positional argument:
+All existing long-form commands and flags remain valid. The compact forms below are the recommended starting point:
+
+```bash
+# Scan the current project (text)
+sieve
+
+# Scan the current project as JSON
+sieve -j
+
+# Scan a specific directory and write .sieve/report.html
+sieve scan ../another-project -f html -o
+
+# Generate a standalone offline HTML report (bare -o uses .sieve/report.html)
+sieve report . -o
+
+# Same as report, with the alias command, and open the file locally
+sieve html . -O
+
+# Trace dependency paths and usages (alias: why)
+sieve why react --dir . -f json -n 2
+
+# Focused findings, cycles, reachability, API impact
+sieve unused .
+sieve cycles .
+sieve reach . --cache-dir .sieve -l id -H -o
+sieve impact report-kit ./before.tgz ./after.tgz --dir . -H -o
+```
+
+| Shortcut | Meaning |
+| :--- | :--- |
+| `sieve` or `sieve -j` | Scan the current directory with smart defaults |
+| `sieve <dir>` | Implicit `scan <dir>` when `<dir>` is an existing directory or path |
+| `sieve [dir]` | Optional directory argument; defaults to `.` |
+| `-f`, `--format <format>` | Output format supported by that command (Section 5); `table` aliases `text` |
+| `-j`, `--json` | JSON output (maps to `--format json`) |
+| `-H`, `--html` | HTML output (maps to `--format html`) |
+| `-l`, `--lang <en\|id>` | Initial HTML report language; default `en` |
+| `-o`, `--out [path]` | Explicit path, or bare flag for `.sieve/report.<ext>` |
+| `-O`, `--open` | Open the written file locally (best effort) |
+| `-w`, `--ws`, `--workspace <name>` | Restrict `trace` to one workspace |
+| `-n`, `--limit`, `--max-paths <n>` | Maximum shortest paths for `trace` |
+| `--no-color` | Disable ANSI terminal colors |
+
+Bare `-o` writes `.sieve/report.html` (HTML), `.sieve/report.json` (JSON), `.sieve/report.sarif` (SARIF), or `.sieve/report.txt` (text) relative to the current working directory. `-O` without an output path also writes to that smart default path first. An explicit path can follow `-o` (for example `-o report.html`); because the value is optional, that next token is treated as the output path. If a command has a positional directory, place it before `-o`.
+
+## 4. First scan
+
+Run commands from the repository root, or pass its path as a positional argument:
 
 ```bash
 # Human-readable summary
@@ -108,20 +155,24 @@ npm exec -- sieve scan ../another-project --offline
 
 The scan reads the manifest, supported lockfile, workspace layout, source files, and framework configuration. Output paths are repository-relative POSIX paths.
 
-## 4. CLI commands
+## 5. CLI commands
 
-Use `sieve <command> --help` (or `zsieve <command> --help`) for the installed version's exact option list.
+Use `sieve <command> --help` (or `zsieve <command> --help`) for the installed version's exact option list. Shared shorthands from Section 3 work on every command that supports the corresponding option.
 
 ### `scan` — dependency graph and source usage
 
 ```bash
 sieve scan [dir]
+sieve [dir]          # implicit scan
 ```
 
 | Option | Description |
 | :--- | :--- |
-| `--format text\|json\|sarif\|html` | Output format; default `text` |
-| `--out <path>` | Write output to a file instead of stdout |
+| `-f`, `--format text\|json\|sarif\|html` | Output format; default `text` (`table` aliases `text`) |
+| `-j`, `--json` / `-H`, `--html` | Shorthand for `--format json` / `--format html` |
+| `-o`, `--out [path]` | Write output to an explicit file or smart default path instead of stdout |
+| `-l`, `--lang en\|id` | Initial language for HTML output; default `en` |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--adapter auto\|node\|react\|next\|expo` | Select framework adapter; default `auto` |
 | `--cache-dir <path>` | Enrich the report from an existing local intel cache |
 | `--offline` | Mark the report as explicitly offline; no source is uploaded in any mode |
@@ -132,29 +183,36 @@ Examples:
 
 ```bash
 sieve scan . --offline
+sieve scan . -j -o
 sieve scan . --format json --out sieve-report.json
 sieve scan . --format sarif --out sieve-report.sarif --fail-on phantom
+sieve scan . -f html -l id -o report-id.html
 sieve scan . --adapter next --no-color
 ```
 
 `--cache-dir` is optional. When provided, scan enriches its report with reachability results from the local cache; it does not fetch advisory data.
 
-### `trace` — shortest dependency paths and direct usages
+### `trace` / `why` — shortest dependency paths and direct usages
 
 ```bash
 sieve trace <package-name> [options]
+sieve why <package-name> [options]
 ```
 
 | Option | Description |
 | :--- | :--- |
 | `--dir <path>` | Repository directory; default `.` |
-| `--workspace <name-or-path>` | Restrict output to a workspace |
-| `--max-paths <1..1000>` | Maximum shortest paths; default `5` |
-| `--format text\|json` | Output format; default `text` |
+| `-w`, `--workspace <name-or-path>` (alias `--ws`) | Restrict output to a workspace |
+| `-n`, `--max-paths <1..1000>` (alias `--limit`) | Maximum shortest paths; default `5` |
+| `-f`, `--format text\|json` | Output format; default `text` |
+| `-j`, `--json` | Shorthand for `--format json` |
+| `-o`, `--out [path]` | Write output to a file |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--no-color` | Disable ANSI terminal colors |
 
 ```bash
 sieve trace react
+sieve why react --dir . -f json -n 2 -w apps/web
 sieve trace lodash --workspace apps/web --max-paths 10 --format json
 ```
 
@@ -167,7 +225,10 @@ sieve unused [dir]
 | Option | Description |
 | :--- | :--- |
 | `--include-dev` | Include devDependencies-only findings |
-| `--format text\|json` | Output format; default `text` |
+| `-f`, `--format text\|json` | Output format; default `text` |
+| `-j`, `--json` | Shorthand for `--format json` |
+| `-o`, `--out [path]` | Write output to a file |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--fail-on-unused` | Exit with code `1` if displayed `UNUSED` findings exist |
 | `--no-color` | Disable ANSI terminal colors |
 
@@ -175,31 +236,65 @@ sieve unused [dir]
 sieve unused .
 sieve unused . --include-dev --format json
 sieve unused . --fail-on-unused
+sieve unused . -j -o
 ```
 
-### `report` — editorial HTML, JSON, or SARIF
+### `cycles` — dependency cycles
 
 ```bash
-sieve report [dir]
+sieve cycles [dir]
 ```
 
 | Option | Description |
 | :--- | :--- |
-| `--out <path>` | Write the report to a file |
+| `-f`, `--format text\|json` | Output format; default `text` |
+| `-j`, `--json` | Shorthand for `--format json` |
+| `-o`, `--out [path]` | Write output to a file |
+| `-O`, `--open` | Open the written file locally (best effort) |
+| `--adapter auto\|node\|react\|next\|expo` | Select framework adapter |
+| `--offline` | Mark the run as explicitly offline |
+| `--no-color` | Disable ANSI terminal colors |
+
+```bash
+sieve cycles .
+sieve cycles . -j
+```
+
+### `report` / `html` — editorial HTML, JSON, or SARIF
+
+```bash
+sieve report [dir]
+sieve html [dir]     # alias of report
+```
+
+| Option | Description |
+| :--- | :--- |
+| `-o`, `--out [path]` | Write the report to an explicit or smart default file |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--theme light\|dark` | Initial HTML theme; default `light` |
 | `--title <text>` | Custom HTML report title |
-| `--format html\|json\|sarif` | Output format; default `html` |
+| `-f`, `--format html\|json\|sarif` | Output format; default `html` |
+| `-j`, `--json` | Shorthand for `--format json` |
+| `-H`, `--html` | Shorthand for `--format html` |
+| `-l`, `--lang en\|id` | Initial HTML report language; default `en` |
 | `--adapter auto\|node\|react\|next\|expo` | Select framework adapter |
 | `--cache-dir <path>` | Enrich from a local intel cache |
 | `--offline` | Mark the report as explicitly offline |
 
 ```bash
+sieve report . -o
+sieve html . -l id -O
 sieve report . --out sieve-report.html
 sieve report . --out sieve-report-dark.html --theme dark --title "Release Audit"
 sieve report . --format sarif --out sieve-report.sarif
+sieve report . -j -o
 ```
 
-HTML reports are self-contained and can be opened or printed to PDF without a network connection.
+HTML reports are self-contained and can be opened or printed to PDF without a network connection. The Findings Ledger includes a `Table View` / `Route Graph` switcher:
+
+- The **Route Graph** lays out `WORKSPACE`, `DIRECT DEPENDENCIES`, `EVIDENCE / ADAPTER`, and `TRANSITIVE / CYCLES` columns as inline SVG with deterministic pagination. It supports status filters (`All`, `USED`, `CONFIG_OR_PLUGIN`, `UNUSED`, `PHANTOM`, `INDETERMINATE`, `Cycles`, `Duplicates`), node/path search, fit/zoom/pan controls, and a Node Inspector showing status, declared/resolved metadata, proof, shortest route, and evidence with a `Jump to table row` action.
+- The masthead `EN | ID` switch translates the report UI in place without reloading, persists the choice in `localStorage` under `sieve-report-lang`, and starts in the language passed to `--lang`. Technical identifiers such as package names, paths, specifiers, lockfile/adapter names, versions, and status/proof enums remain untranslated.
+- Printing hides interactive controls and graph panels and prints the tabular ledger with light editorial styling.
 
 ### `intel` — local OSV snapshot and SQLite cache
 
@@ -228,8 +323,11 @@ sieve reach [dir]
 | :--- | :--- |
 | `--advisory <id>` | Filter to one advisory ID |
 | `--cache-dir <path>` | Local SQLite intel cache directory; default `.sieve` |
-| `--format text\|json\|sarif\|html` | Output format; default `text` |
-| `--out <path>` | Write output to a file |
+| `-f`, `--format text\|json\|sarif\|html` | Output format; default `text` |
+| `-j`, `--json` / `-H`, `--html` | Shorthand for `--format json` / `--format html` |
+| `-l`, `--lang en\|id` | Initial language for HTML report output; default `en` |
+| `-o`, `--out [path]` | Write output to a file or smart default path |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--adapter auto\|node\|react\|next\|expo` | Select framework adapter |
 | `--offline` | Mark the run as explicitly offline |
 | `--no-color` | Disable ANSI terminal colors |
@@ -237,6 +335,7 @@ sieve reach [dir]
 ```bash
 sieve reach . --cache-dir .sieve --offline
 sieve reach . --advisory OSV-EXAMPLE-0001 --format json --out reachability.json
+sieve reach . -H -l id -o
 ```
 
 Each proof is `REACHABLE`, `UNREACHABLE`, or `INDETERMINATE` and includes its reason and available call chain. Missing or invalid cache data is an input error; run `intel status` to inspect the local cache.
@@ -252,8 +351,11 @@ sieve impact <package-name> <from> <to> [options]
 | Option | Description |
 | :--- | :--- |
 | `--dir <path>` | Consumer repository whose call sites are mapped; default `.` |
-| `--format text\|json\|html` | Output format; default `text` |
-| `--out <path>` | Write output to a file |
+| `-f`, `--format text\|json\|html` | Output format; default `text` |
+| `-j`, `--json` / `-H`, `--html` | Shorthand for `--format json` / `--format html` |
+| `-l`, `--lang en\|id` | Initial language for HTML report output; default `en` |
+| `-o`, `--out [path]` | Write output to a file or smart default path |
+| `-O`, `--open` | Open the written file locally (best effort) |
 | `--adapter auto\|node\|react\|next\|expo` | Adapter used for the report envelope |
 | `--offline` | Mark the report as explicitly offline |
 | `--no-color` | Disable ANSI terminal colors |
@@ -261,9 +363,10 @@ sieve impact <package-name> <from> <to> [options]
 ```bash
 sieve impact report-kit ./packages/report-kit-v1 ./packages/report-kit-v2 --dir .
 sieve impact report-kit ./before.tgz ./after.tgz --dir . --format html --out impact.html
+sieve impact report-kit ./before.tgz ./after.tgz --dir . -H -l id -o
 ```
 
-## 5. Exit codes and CI usage
+## 6. Exit codes and CI usage
 
 | Code | Meaning |
 | :---: | :--- |
@@ -280,7 +383,7 @@ npm exec --yes --package=@zetilace/sieve@1.0.1 -- sieve scan . \
   --offline --format sarif --out sieve.sarif --fail-on phantom
 ```
 
-## 6. Optional MCP server
+## 7. Optional MCP server
 
 The MCP companion is a separate package and is not included in the core CLI dependency closure.
 
@@ -357,7 +460,7 @@ Alternatively, launch through npm without a local MCP install:
 
 All tools are read-only, validate strict input schemas, return deterministic JSON, and constrain path inputs to the configured workspace. Absolute paths, traversal segments, missing paths, and symlink escapes are rejected.
 
-## 7. Package-manager notes
+## 8. Package-manager notes
 
 - Use a supported Node.js version even if another tool is used to install packages.
 - Yarn Plug'n'Play and strict package-manager isolation are supported where the manager exposes declared dependencies to Node's package resolution. If a PnP environment cannot expose a package binary, use `yarn run sieve` from the project or Yarn's `node` wrapper.
@@ -365,7 +468,7 @@ All tools are read-only, validate strict input schemas, return deterministic JSO
 - On Android/Termux ARM64, use v1.0.1 or later. Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
 - For troubleshooting, capture `node --version`, package-manager version, OS/CPU (`node -p '`${process.platform}/${process.arch}`'`), the exact install command, and the complete error output.
 
-## 8. Build and verify from source
+## 9. Build and verify from source
 
 For contributors working from a repository checkout:
 

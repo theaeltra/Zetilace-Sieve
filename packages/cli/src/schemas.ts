@@ -6,6 +6,8 @@ const nonEmptyString = v.pipe(v.string(), v.minLength(1, "expected a non-empty v
 
 export const adapterSelectionSchema = v.picklist(["auto", "node", "react", "next", "expo"]);
 
+export const reportLangSchema = v.picklist(["en", "id"]);
+
 const maxPathsSchema = v.pipe(
   v.string(),
   v.regex(/^\d+$/, "expected a positive integer"),
@@ -24,6 +26,8 @@ export const scanOptionsSchema = v.object({
   cacheDir: v.optional(nonEmptyString),
   offline: v.boolean(),
   failOn: v.picklist(["none", "phantom", "unused", "reachable"]),
+  lang: reportLangSchema,
+  open: v.boolean(),
   deterministic: v.boolean(),
   color: v.boolean(),
 });
@@ -34,6 +38,8 @@ export const traceOptionsSchema = v.object({
   workspace: v.optional(nonEmptyString),
   maxPaths: maxPathsSchema,
   format: v.picklist(["text", "json"]),
+  out: v.optional(nonEmptyString),
+  open: v.boolean(),
   color: v.boolean(),
 });
 
@@ -41,7 +47,19 @@ export const unusedOptionsSchema = v.object({
   dir: nonEmptyString,
   includeDev: v.boolean(),
   format: v.picklist(["text", "json"]),
+  out: v.optional(nonEmptyString),
+  open: v.boolean(),
   failOnUnused: v.boolean(),
+  color: v.boolean(),
+});
+
+export const cyclesOptionsSchema = v.object({
+  dir: nonEmptyString,
+  format: v.picklist(["text", "json"]),
+  out: v.optional(nonEmptyString),
+  adapter: adapterSelectionSchema,
+  offline: v.boolean(),
+  open: v.boolean(),
   color: v.boolean(),
 });
 
@@ -51,9 +69,11 @@ export const reportOptionsSchema = v.object({
   theme: v.picklist(["light", "dark"]),
   title: v.optional(nonEmptyString),
   format: v.picklist(["html", "json", "sarif"]),
+  lang: reportLangSchema,
   adapter: adapterSelectionSchema,
   cacheDir: v.optional(nonEmptyString),
   offline: v.boolean(),
+  open: v.boolean(),
 });
 
 export const reachOptionsSchema = v.object({
@@ -64,6 +84,8 @@ export const reachOptionsSchema = v.object({
   out: v.optional(nonEmptyString),
   adapter: adapterSelectionSchema,
   offline: v.boolean(),
+  lang: reportLangSchema,
+  open: v.boolean(),
   color: v.boolean(),
 });
 
@@ -76,6 +98,8 @@ export const impactOptionsSchema = v.object({
   out: v.optional(nonEmptyString),
   adapter: adapterSelectionSchema,
   offline: v.boolean(),
+  lang: reportLangSchema,
+  open: v.boolean(),
   color: v.boolean(),
 });
 
@@ -93,6 +117,7 @@ export const intelStatusOptionsSchema = v.object({
 export type ScanCliOptions = v.InferOutput<typeof scanOptionsSchema>;
 export type TraceCliOptions = v.InferOutput<typeof traceOptionsSchema>;
 export type UnusedCliOptions = v.InferOutput<typeof unusedOptionsSchema>;
+export type CyclesCliOptions = v.InferOutput<typeof cyclesOptionsSchema>;
 export type ReportCliOptions = v.InferOutput<typeof reportOptionsSchema>;
 export type ReachCliOptions = v.InferOutput<typeof reachOptionsSchema>;
 export type ImpactCliOptions = v.InferOutput<typeof impactOptionsSchema>;

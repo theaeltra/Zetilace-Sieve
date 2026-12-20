@@ -41,17 +41,18 @@ Every analyzed package must be categorized clearly:
 - Hardened fixtures, real-world open-source teardown benchmarks, stable JSON schema `1.0.0`, complete documentation, and deterministic CI integration examples.
 
 ## 4. CLI Command Contract
-Binary: `zsieve` (alias: `sieve`).
+Binaries: `zsieve` (aliases: `sieve`, `zs`). Bare `zsieve` scans `.`; an existing directory positional implies `scan`. Shared shorthands: `-f/--format` (`table` aliases `text`), `-j/--json`, `-H/--html`, `-o/--out [path]` (bare writes `.sieve/report.<ext>`), `-l/--lang <en|id>`, `-O/--open`.
 
 | Command | Purpose | Primary Flags |
 | :--- | :--- | :--- |
-| `zsieve scan [dir]` | Full v0.1+ scan (graph + usage + summary) | `--format <text\|json\|sarif\|html>`, `--out <path>`, `--adapter <auto\|node\|react\|next\|expo>`, `--offline`, `--fail-on <none\|phantom\|unused\|reachable>`, `--no-color` |
-| `zsieve trace <pkg>` | Show shortest transitive chains & direct code usages for `<pkg>` | `--workspace <name>`, `--max-paths <n>`, `--format <text\|json>` |
-| `zsieve unused [dir]` | List unused, phantom, and indeterminate packages cleanly | `--include-dev`, `--format <text\|json>`, `--fail-on-unused` |
-| `zsieve report [dir]` | Generate standalone offline HTML editorial report (or JSON/SARIF) | `--out <file>`, `--theme <light\|dark>`, `--title <text>` |
+| `zsieve scan [dir]` | Full v0.1+ scan (graph + usage + summary) | `--format <text\|json\|sarif\|html>`, `--out [path]`, `--adapter <auto\|node\|react\|next\|expo>`, `--offline`, `--fail-on <none\|phantom\|unused\|reachable>`, `--lang <en\|id>`, `--no-color` |
+| `zsieve trace <pkg>` (alias `why`) | Show shortest transitive chains & direct code usages for `<pkg>` | `--workspace <name>`, `--max-paths <n>`, `--format <text\|json>`, `--out [path]` |
+| `zsieve unused [dir]` | List unused, phantom, and indeterminate packages cleanly | `--include-dev`, `--format <text\|json>`, `--out [path]`, `--fail-on-unused` |
+| `zsieve cycles [dir]` | List dependency cycles from the lockfile graph | `--format <text\|json>`, `--out [path]`, `--adapter`, `--offline` |
+| `zsieve report [dir]` (alias `html`) | Generate standalone offline HTML editorial report (or JSON/SARIF) with Route Graph and EN/ID UI | `--out [path]`, `--theme <light\|dark>`, `--title <text>`, `--format <html\|json\|sarif>`, `--lang <en\|id>` |
 | `zsieve intel sync` *(v0.2)* | Import/update local offline OSV snapshot into SQLite cache | `--from <archive-or-dir>`, `--cache-dir <path>` |
-| `zsieve reach [dir]` *(v0.2)* | Run call-graph reachability against local intel snapshot | `--advisory <id>`, `--format <text\|json\|sarif\|html>` |
-| `zsieve impact <pkg> <from> <to>` *(v0.3)* | Diff `.d.ts` public API and map affected repo call sites | `--format <text\|json\|html>` |
+| `zsieve reach [dir]` *(v0.2)* | Run call-graph reachability against local intel snapshot | `--advisory <id>`, `--format <text\|json\|sarif\|html>`, `--lang <en\|id>`, `--out [path]` |
+| `zsieve impact <pkg> <from> <to>` *(v0.3)* | Diff `.d.ts` public API and map affected repo call sites | `--format <text\|json\|html>`, `--lang <en\|id>`, `--out [path]` |
 
 ## 5. Exit Codes
 - `0` — Scan completed cleanly and passed `--fail-on` threshold (or `--fail-on none`).

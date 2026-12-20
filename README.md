@@ -54,7 +54,10 @@ Binary `bun.lockb` files are not supported; Sieve reports an explicit input erro
 - Offline OSV snapshot import into a local SQLite cache.
 - Vulnerability reachability proofs from application entry points.
 - `.d.ts` public API comparison and affected call-site mapping.
-- Canonical JSON, SARIF 2.1.0, terminal, and standalone HTML reports.
+- Canonical JSON, SARIF 2.1.0, terminal, and standalone offline HTML reports.
+- Interactive HTML **Route Graph** with pan/zoom, status/search filters, node inspector, and print-ready table view.
+- Live **EN / ID** language switching inside the HTML report (initial language via `--lang en|id`).
+- Short CLI commands and aliases (`sieve`, `zsieve`, `zs`; `why`, `html`, `cycles`), compact flags (`-j`, `-H`, `-f`, `-o`, `-l`, `-O`), and smart output defaults under `.sieve/`.
 - Optional read-only MCP server for coding agents.
 
 ## Privacy and offline guarantee
@@ -90,7 +93,7 @@ packages/
 ├── reachability/   # Vulnerability reachability proofs
 ├── impact/         # Public API diff and call-site impact mapping
 ├── reporter/       # JSON, SARIF, terminal, and HTML reports
-├── cli/            # @zetilace/sieve (zsieve / sieve)
+├── cli/            # @zetilace/sieve (sieve / zsieve / zs)
 ├── mcp/             # Optional isolated read-only MCP server
 └── resolver-wasi/   # Android-only optional resolver fallback
 

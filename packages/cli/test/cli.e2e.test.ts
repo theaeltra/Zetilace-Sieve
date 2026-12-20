@@ -114,6 +114,7 @@ function ensureBuiltArtifacts(): void {
 function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env["NO_COLOR"];
+  env["SIEVE_NO_OPEN"] = "1";
   return env;
 }
 
@@ -216,9 +217,24 @@ describe("zsieve CLI (E2E)", () => {
     expect(help.status).toBe(0);
     expect(help.stderr).toBe("");
     expect(help.stdout).toMatch(/USAGE/i);
-    for (const command of ["scan", "trace", "unused", "report", "reach", "impact", "intel"]) {
+    for (const command of [
+      "scan",
+      "trace",
+      "unused",
+      "cycles",
+      "report",
+      "reach",
+      "impact",
+      "intel",
+    ]) {
       expect(help.stdout).toContain(command);
     }
+    expect(help.stdout).toContain("QUICK COMMANDS");
+    expect(help.stdout).toContain("why");
+    expect(help.stdout).toContain("html");
+    expect(help.stdout).toContain("-j");
+    expect(help.stdout).toContain("--out");
+    expect(help.stdout).toMatch(/zsieve|zs/);
 
     const scanHelp = runCli(["scan", "--help"]);
     expect(scanHelp.status).toBe(0);
@@ -275,7 +291,19 @@ describe("zsieve CLI (E2E)", () => {
       { args: ["scan", "fixtures/node-basic", "--bogus"], pattern: /Unknown option/i },
       { args: ["scan", "fixtures/node-basic", "--format", "xml"], pattern: /Invalid|Expected/i },
       { args: ["scan", "fixtures/node-basic", "extra-dir"], pattern: /Too many positional/i },
-      { args: ["scan", "fixtures/node-basic", "--out"], pattern: /Missing value/i },
+      { args: ["scan", "fixtures/node-basic", "--format"], pattern: /Missing value/i },
+      {
+        args: ["trace", "react", "--dir", "fixtures/react-vite", "--max-paths"],
+        pattern: /Missing value/i,
+      },
+      { args: ["scan", "fixtures/node-basic", "-x"], pattern: /Unknown option/i },
+      { args: ["report", "fixtures/node-basic", "-f", "xml"], pattern: /Invalid|Expected/i },
+      {
+        args: ["trace", "react", "--dir", "fixtures/react-vite", "-n", "0"],
+        pattern: /Invalid/i,
+      },
+      { args: ["report", "fixtures/node-basic", "-l", "fr"], pattern: /Invalid|Expected/i },
+      { args: ["unused", "fixtures/node-basic", "-f", "sarif"], pattern: /Invalid|Expected/i },
       { args: ["trace", "--dir", "fixtures/node-basic"], pattern: /Missing required/i },
       {
         args: ["trace", "debug", "--dir", "fixtures/node-basic", "--max-paths", "0"],
@@ -723,6 +751,182 @@ describe("zsieve CLI (E2E)", () => {
       "--fail-on-unused",
     ]);
     expect(nextDevFail.status).toBe(1);
+  });
+
+  it("supports short commands, aliases, shorthand flags, and smart output defaults", () => {
+    const fixture = path.join(REPO_ROOT, "fixtures/node-basic");
+    const reactFixture = path.join(REPO_ROOT, "fixtures/react-vite");
+
+    const bareText = runCli([], { cwd: fixture });
+    expect(bareText.status).toBe(0);
+    expect(bareText.stderr).toBe("");
+    expect(bareText.stdout).toContain("Zetilace Sieve");
+    expect(bareText.stdout).toContain("node-basic-fixture");
+
+    const bareJson = runCli(["-j"], { cwd: fixture });
+    expect(bareJson.status).toBe(0);
+    expect(bareJson.stderr).toBe("");
+    const bareReport = parseJson<ReportJson>(bareJson.stdout);
+    expect(bareReport.repository.rootName).toBe("node-basic-fixture");
+    expect(bareReport.schemaVersion).toBe("1.0.0");
+
+    const implicitPath = runCli([fixture, "-j"], { cwd: tempRoot });
+    expect(implicitPath.status).toBe(0);
+    expect(implicitPath.stderr).toBe("");
+    expect(parseJson<ReportJson>(implicitPath.stdout).repository.rootName).toBe(
+      "node-basic-fixture",
+    );
+
+    const shortScan = runCli(["scan", fixture, "-f", "json"]);
+    expect(shortScan.status).toBe(0);
+    expect(shortScan.stdout).toBe(bareJson.stdout);
+
+    const jsonAlias = runCli(["scan", fixture, "--json"]);
+    expect(jsonAlias.status).toBe(0);
+    expect(jsonAlias.stdout).toBe(bareJson.stdout);
+
+    const tableAlias = runCli(["scan", fixture, "-f", "table", "--no-color"]);
+    expect(tableAlias.status).toBe(0);
+    expect(tableAlias.stdout).toBe(
+      runCli(["scan", fixture, "--format", "text", "--no-color"]).stdout,
+    );
+
+    const whyJson = runCli([
+      "why",
+      "react",
+      "--dir",
+      reactFixture,
+      "-f",
+      "json",
+      "-n",
+      "2",
+      "-w",
+      "react-vite-fixture",
+    ]);
+    const traceJson = runCli([
+      "trace",
+      "react",
+      "--dir",
+      reactFixture,
+      "--format",
+      "json",
+      "--max-paths",
+      "2",
+      "--workspace",
+      "react-vite-fixture",
+    ]);
+    expect(whyJson.status).toBe(0);
+    expect(whyJson.stderr).toBe("");
+    expect(whyJson.stdout).toBe(traceJson.stdout);
+    const traced = parseJson<{ packageName: string; versions: string[]; paths: string[][] }>(
+      whyJson.stdout,
+    );
+    expect(traced.packageName).toBe("react");
+    expect(traced.versions).toContain("19.3.1");
+    expect(traced.paths.length).toBeLessThanOrEqual(2);
+
+    const whyAliases = runCli([
+      "why",
+      "react",
+      "--dir",
+      reactFixture,
+      "-fjson",
+      "--ws",
+      "react-vite-fixture",
+      "--limit",
+      "2",
+    ]);
+    expect(whyAliases.status).toBe(0);
+    expect(whyAliases.stdout).toBe(traceJson.stdout);
+
+    const idReport = runCli(["report", fixture, "--lang", "id", "--format", "html"]);
+    expect(idReport.status).toBe(0);
+    expect(idReport.stderr).toBe("");
+    expect(idReport.stdout).toContain('<html lang="id" data-theme="light">');
+    expect(idReport.stdout).toContain("Ringkasan KPI Eksekutif");
+    expect(idReport.stdout).toContain("Graf Rute");
+    expect(idReport.stdout).toContain("Inspektur Node");
+    expect(idReport.stdout).not.toMatch(/https?:\/\//);
+    const idShort = runCli(["report", fixture, "-l", "id", "-H"]);
+    expect(idShort.status).toBe(0);
+    expect(idShort.stdout).toBe(idReport.stdout);
+
+    const htmlOut = path.join(tempRoot, "aliases", "report-id.html");
+    const htmlAlias = runCli(["html", fixture, "-l", "id", "-o", htmlOut, "-O"]);
+    expect(htmlAlias.status).toBe(0);
+    expect(htmlAlias.stderr).toBe("");
+    expect(htmlAlias.stdout).toBe("");
+    expect(fs.readFileSync(htmlOut, "utf8")).toBe(idReport.stdout);
+
+    const smartHtmlDir = path.join(tempRoot, "smart-html");
+    fs.mkdirSync(smartHtmlDir, { recursive: true });
+    const smartHtml = runCli(["report", fixture, "-o"], { cwd: smartHtmlDir });
+    expect(smartHtml.status).toBe(0);
+    expect(smartHtml.stderr).toBe("");
+    expect(smartHtml.stdout).toBe("");
+    expect(fs.readFileSync(path.join(smartHtmlDir, ".sieve", "report.html"), "utf8")).toMatch(
+      /<!DOCTYPE html>/i,
+    );
+
+    const smartJsonDir = path.join(tempRoot, "smart-json");
+    fs.mkdirSync(smartJsonDir, { recursive: true });
+    const smartJson = runCli(["report", fixture, "-f", "json", "-o"], { cwd: smartJsonDir });
+    expect(smartJson.status).toBe(0);
+    expect(smartJson.stderr).toBe("");
+    expect(smartJson.stdout).toBe("");
+    const smartJsonFile = path.join(smartJsonDir, ".sieve", "report.json");
+    expect(parseJson<ReportJson>(fs.readFileSync(smartJsonFile, "utf8")).repository.rootName).toBe(
+      "node-basic-fixture",
+    );
+
+    const smartSarifDir = path.join(tempRoot, "smart-sarif");
+    fs.mkdirSync(smartSarifDir, { recursive: true });
+    const smartSarif = runCli(["report", fixture, "-f", "sarif", "-o"], {
+      cwd: smartSarifDir,
+    });
+    expect(smartSarif.status).toBe(0);
+    expect(smartSarif.stdout).toBe("");
+    const smartSarifFile = path.join(smartSarifDir, ".sieve", "report.sarif");
+    expect(parseJson<{ version: string }>(fs.readFileSync(smartSarifFile, "utf8")).version).toBe(
+      "2.1.0",
+    );
+
+    const smartScanJsonDir = path.join(tempRoot, "smart-scan-json");
+    fs.mkdirSync(smartScanJsonDir, { recursive: true });
+    const smartScanJson = runCli(["scan", fixture, "-j", "-o"], { cwd: smartScanJsonDir });
+    expect(smartScanJson.status).toBe(0);
+    expect(smartScanJson.stdout).toBe("");
+    const smartScanJsonFile = path.join(smartScanJsonDir, ".sieve", "report.json");
+    expect(
+      parseJson<ReportJson>(fs.readFileSync(smartScanJsonFile, "utf8")).repository.rootName,
+    ).toBe("node-basic-fixture");
+
+    const smartScanHtmlDir = path.join(tempRoot, "smart-scan-html");
+    fs.mkdirSync(smartScanHtmlDir, { recursive: true });
+    const smartScanHtml = runCli(["scan", fixture, "-f", "html", "-o"], {
+      cwd: smartScanHtmlDir,
+    });
+    expect(smartScanHtml.status).toBe(0);
+    expect(smartScanHtml.stdout).toBe("");
+    const smartScanHtmlFile = path.join(smartScanHtmlDir, ".sieve", "report.html");
+    expect(fs.readFileSync(smartScanHtmlFile, "utf8")).toMatch(/<!DOCTYPE html>/i);
+
+    const unusedJson = runCli(["unused", fixture, "-f", "json"]);
+    expect(unusedJson.status).toBe(0);
+    expect(unusedJson.stdout).toBe(runCli(["unused", "--format", "json"], { cwd: fixture }).stdout);
+    const unusedParsed = parseJson<{ findings: Array<{ packageName: string }> }>(unusedJson.stdout);
+    expect(unusedParsed.findings.map((finding) => finding.packageName)).toEqual(["es5-ext", "ms"]);
+
+    const cyclesJson = runCli(["cycles", fixture, "-fjson"]);
+    expect(cyclesJson.status).toBe(0);
+    expect(cyclesJson.stderr).toBe("");
+    expect(cyclesJson.stdout).toBe(runCli(["cycles", "--format", "json"], { cwd: fixture }).stdout);
+    const cyclesParsed = parseJson<{ cycleCount: number; cycles: string[][] }>(cyclesJson.stdout);
+    expect(cyclesParsed.cycleCount).toBe(cyclesParsed.cycles.length);
+    const cyclesText = runCli(["cycles", fixture]);
+    expect(cyclesText.status).toBe(0);
+    expect(cyclesText.stdout).toContain("Zetilace Sieve — Dependency Cycles");
+    expect(cyclesText.stdout).toContain("Cycles:");
   });
 
   it("renders offline editorial HTML reports for every fixture and supports JSON/SARIF", () => {

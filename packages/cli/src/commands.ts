@@ -24,11 +24,14 @@ import {
 import { renderHtml, renderJson, renderSarif, renderTerminal } from "@zetilace/sieve-reporter";
 import { type ArgsDef, defineCommand } from "citty";
 
+import { resolveOutputPath } from "./defaults.js";
 import { CliInputError, errorMessage } from "./errors.js";
+import { openLocalFile } from "./open.js";
 import { terminalSafe, withTrailingNewline } from "./output.js";
 import { type BuiltSieveReport, buildSieveReport, repositoryInfo, toolInfo } from "./report.js";
 import {
   assertReportEnvelope,
+  cyclesOptionsSchema,
   impactOptionsSchema,
   intelStatusOptionsSchema,
   intelSyncOptionsSchema,
@@ -51,11 +54,13 @@ export const scanArgs = {
     type: "enum",
     options: ["text", "json", "sarif", "html"],
     default: "text",
-    description: "Output format",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
   },
   out: {
     type: "string",
-    description: "Write rendered output to a file",
+    alias: ["o"],
+    description: "Write rendered output to a file (bare -o uses .sieve/report.<ext>)",
   },
   adapter: {
     type: "enum",
@@ -78,6 +83,19 @@ export const scanArgs = {
     default: "none",
     description: "Exit with code 1 when this finding class is present",
   },
+  lang: {
+    type: "enum",
+    options: ["en", "id"],
+    default: "en",
+    alias: ["l"],
+    description: "Language for HTML report output",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally (uses smart default path without --out)",
+  },
   color: {
     type: "boolean",
     default: true,
@@ -98,18 +116,32 @@ export const traceArgs = {
   },
   workspace: {
     type: "string",
-    description: "Restrict tracing to a workspace name or relative path",
+    alias: ["w"],
+    description: "Restrict tracing to a workspace name or relative path (optional)",
   },
   "max-paths": {
     type: "string",
     default: "5",
+    alias: ["n"],
     description: "Maximum shortest paths to return (1–1000)",
   },
   format: {
     type: "enum",
     options: ["text", "json"],
     default: "text",
-    description: "Output format",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
+  },
+  out: {
+    type: "string",
+    alias: ["o"],
+    description: "Write rendered output to a file (bare -o uses .sieve/report.<ext>)",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally",
   },
   color: {
     type: "boolean",
@@ -134,12 +166,67 @@ export const unusedArgs = {
     type: "enum",
     options: ["text", "json"],
     default: "text",
-    description: "Output format",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
+  },
+  out: {
+    type: "string",
+    alias: ["o"],
+    description: "Write rendered output to a file",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally",
   },
   "fail-on-unused": {
     type: "boolean",
     default: false,
     description: "Exit with code 1 when UNUSED findings are present",
+  },
+  color: {
+    type: "boolean",
+    default: true,
+    negativeDescription: "Disable ANSI color output",
+  },
+} satisfies ArgsDef;
+
+export const cyclesArgs = {
+  dir: {
+    type: "positional",
+    description: "Repository directory to inspect",
+    required: false,
+    default: ".",
+  },
+  format: {
+    type: "enum",
+    options: ["text", "json"],
+    default: "text",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
+  },
+  out: {
+    type: "string",
+    alias: ["o"],
+    description: "Write rendered output to a file",
+  },
+  adapter: {
+    type: "enum",
+    options: ["auto", "node", "react", "next", "expo"],
+    default: "auto",
+    description: "Framework adapter selection",
+  },
+  offline: {
+    type: "boolean",
+    default: false,
+    description: "Mark the scan as explicitly offline",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally",
   },
   color: {
     type: "boolean",
@@ -157,7 +244,8 @@ export const reportArgs = {
   },
   out: {
     type: "string",
-    description: "Write the report to a file instead of stdout",
+    alias: ["o"],
+    description: "Write the report to a file (bare -o uses .sieve/report.<ext>)",
   },
   theme: {
     type: "enum",
@@ -173,7 +261,15 @@ export const reportArgs = {
     type: "enum",
     options: ["html", "json", "sarif"],
     default: "html",
+    alias: ["f"],
     description: "Output format",
+  },
+  lang: {
+    type: "enum",
+    options: ["en", "id"],
+    default: "en",
+    alias: ["l"],
+    description: "Report language (EN or ID)",
   },
   adapter: {
     type: "enum",
@@ -189,6 +285,12 @@ export const reportArgs = {
     type: "boolean",
     default: false,
     description: "Mark the report as offline",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written report locally",
   },
 } satisfies ArgsDef;
 
@@ -212,10 +314,12 @@ export const reachArgs = {
     type: "enum",
     options: ["text", "json", "sarif", "html"],
     default: "text",
-    description: "Output format",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
   },
   out: {
     type: "string",
+    alias: ["o"],
     description: "Write rendered output to a file",
   },
   adapter: {
@@ -228,6 +332,19 @@ export const reachArgs = {
     type: "boolean",
     default: false,
     description: "Mark the run as explicitly offline",
+  },
+  lang: {
+    type: "enum",
+    options: ["en", "id"],
+    default: "en",
+    alias: ["l"],
+    description: "Language for HTML report output",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally",
   },
   color: {
     type: "boolean",
@@ -261,10 +378,12 @@ export const impactArgs = {
     type: "enum",
     options: ["text", "json", "html"],
     default: "text",
-    description: "Output format",
+    alias: ["f"],
+    description: "Output format (alias: table for text)",
   },
   out: {
     type: "string",
+    alias: ["o"],
     description: "Write rendered output to a file",
   },
   adapter: {
@@ -277,6 +396,19 @@ export const impactArgs = {
     type: "boolean",
     default: false,
     description: "Mark the report as explicitly offline",
+  },
+  lang: {
+    type: "enum",
+    options: ["en", "id"],
+    default: "en",
+    alias: ["l"],
+    description: "Language for HTML report output",
+  },
+  open: {
+    type: "boolean",
+    default: false,
+    alias: ["O"],
+    description: "Open the written file locally",
   },
   color: {
     type: "boolean",
@@ -299,6 +431,7 @@ export const intelSyncArgs = {
     type: "enum",
     options: ["text", "json"],
     default: "text",
+    alias: ["f"],
     description: "Output format",
   },
 } satisfies ArgsDef;
@@ -313,6 +446,7 @@ export const intelStatusArgs = {
     type: "enum",
     options: ["text", "json"],
     default: "text",
+    alias: ["f"],
     description: "Output format",
   },
 } satisfies ArgsDef;
@@ -327,9 +461,12 @@ async function writeOutputFile(outPath: string, content: string): Promise<void> 
   }
 }
 
-async function emit(content: string, out: string | undefined): Promise<void> {
+async function emit(content: string, out: string | undefined, open = false): Promise<void> {
   if (out !== undefined) {
     await writeOutputFile(out, content);
+    if (open) {
+      openLocalFile(out);
+    }
     return;
   }
   process.stdout.write(content);
@@ -339,6 +476,7 @@ function renderScanReport(
   built: BuiltSieveReport,
   format: "text" | "json" | "sarif" | "html",
   color: boolean,
+  lang: "en" | "id",
 ): string {
   switch (format) {
     case "json":
@@ -346,7 +484,7 @@ function renderScanReport(
     case "sarif":
       return renderSarif(built.report);
     case "html":
-      return renderHtml(built.report);
+      return renderHtml(built.report, { lang });
     case "text":
       return withTrailingNewline(renderTerminal(built.report, { noColor: !color, color: color }));
   }
@@ -385,6 +523,8 @@ export const scanCommand = defineCommand({
         cacheDir: args["cache-dir"],
         offline: args["offline"],
         failOn: args["fail-on"],
+        lang: args["lang"],
+        open: args["open"],
         deterministic: true,
         color: args["color"],
       },
@@ -396,8 +536,9 @@ export const scanCommand = defineCommand({
       offline: options.offline,
       ...(options.cacheDir !== undefined ? { cacheDir: options.cacheDir } : {}),
     });
-    const content = renderScanReport(built, options.format, options.color);
-    await emit(content, options.out);
+    const content = renderScanReport(built, options.format, options.color, options.lang);
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return scanPolicyTriggered(built, options.failOn) ? 1 : 0;
   },
 });
@@ -417,6 +558,8 @@ export const traceCommand = defineCommand({
         workspace: args["workspace"],
         maxPaths: args["max-paths"],
         format: args["format"],
+        out: args["out"],
+        open: args["open"],
         color: args["color"],
       },
       "trace options",
@@ -455,6 +598,7 @@ export const traceCommand = defineCommand({
       adapters.push(...summary.adapters);
     }
 
+    let content: string;
     if (options.format === "json") {
       const payload = {
         schemaVersion: SCHEMA_VERSION,
@@ -466,55 +610,56 @@ export const traceCommand = defineCommand({
         paths: traced.paths,
         usages,
       };
-      process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
-      return 0;
-    }
-
-    const lines: string[] = [];
-    lines.push(terminalSafe(`Zetilace Sieve — Trace ${options.pkg}`));
-    lines.push(
-      terminalSafe(
-        `Repository: ${built.rootName} · lockfile: ${built.graph.lockfile}` +
-          (options.workspace !== undefined ? ` · workspace: ${options.workspace}` : ""),
-      ),
-    );
-    lines.push("");
-    lines.push(`Versions: ${traced.versions.length > 0 ? traced.versions.join(", ") : "none"}`);
-    lines.push(`Shortest paths: ${traced.paths.length}`);
-    if (traced.paths.length === 0) {
-      lines.push("  (no graph paths found)");
+      content = `${JSON.stringify(payload, null, 2)}\n`;
     } else {
-      for (const pathNodes of traced.paths) {
-        lines.push(`  ${terminalSafe(pathNodes.join(" -> "))}`);
+      const lines: string[] = [];
+      lines.push(terminalSafe(`Zetilace Sieve — Trace ${options.pkg}`));
+      lines.push(
+        terminalSafe(
+          `Repository: ${built.rootName} · lockfile: ${built.graph.lockfile}` +
+            (options.workspace !== undefined ? ` · workspace: ${options.workspace}` : ""),
+        ),
+      );
+      lines.push("");
+      lines.push(`Versions: ${traced.versions.length > 0 ? traced.versions.join(", ") : "none"}`);
+      lines.push(`Shortest paths: ${traced.paths.length}`);
+      if (traced.paths.length === 0) {
+        lines.push("  (no graph paths found)");
+      } else {
+        for (const pathNodes of traced.paths) {
+          lines.push(`  ${terminalSafe(pathNodes.join(" -> "))}`);
+        }
       }
-    }
-    lines.push("");
-    lines.push(`Code usages: ${usages.length}`);
-    if (usages.length === 0) {
-      lines.push("  (no direct code usages found)");
-    } else {
-      for (const record of usages) {
-        lines.push(
-          `  ${terminalSafe(`[${record.status}] ${record.workspace} · ${record.packageName}`)}` +
-            (record.declaredSections.length > 0
-              ? ` · declared: ${record.declaredSections.join(", ")}`
-              : " · undeclared"),
-        );
-        for (const evidence of record.evidence) {
-          const note = evidence.note !== undefined ? ` · ${evidence.note}` : "";
+      lines.push("");
+      lines.push(`Code usages: ${usages.length}`);
+      if (usages.length === 0) {
+        lines.push("  (no direct code usages found)");
+      } else {
+        for (const record of usages) {
           lines.push(
-            `    ${terminalSafe(
-              `${evidence.file}:${evidence.line}:${evidence.column}  ` +
-                `${evidence.importKind} "${evidence.specifier}" (${evidence.proof}, ${evidence.adapter})${note}`,
-            )}`,
+            `  ${terminalSafe(`[${record.status}] ${record.workspace} · ${record.packageName}`)}` +
+              (record.declaredSections.length > 0
+                ? ` · declared: ${record.declaredSections.join(", ")}`
+                : " · undeclared"),
           );
-        }
-        if (record.evidence.length === 0) {
-          lines.push("    (no direct evidence; declared only)");
+          for (const evidence of record.evidence) {
+            const note = evidence.note !== undefined ? ` · ${evidence.note}` : "";
+            lines.push(
+              `    ${terminalSafe(
+                `${evidence.file}:${evidence.line}:${evidence.column}  ` +
+                  `${evidence.importKind} "${evidence.specifier}" (${evidence.proof}, ${evidence.adapter})${note}`,
+              )}`,
+            );
+          }
+          if (record.evidence.length === 0) {
+            lines.push("    (no direct evidence; declared only)");
+          }
         }
       }
+      content = withTrailingNewline(lines.join("\n"));
     }
-    process.stdout.write(withTrailingNewline(lines.join("\n")));
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return 0;
   },
 });
@@ -602,6 +747,8 @@ export const unusedCommand = defineCommand({
         dir: args["dir"],
         includeDev: args["include-dev"],
         format: args["format"],
+        out: args["out"],
+        open: args["open"],
         failOnUnused: args["fail-on-unused"],
         color: args["color"],
       },
@@ -613,6 +760,7 @@ export const unusedCommand = defineCommand({
       unusedFindingSelected(record, options.includeDev),
     );
 
+    let content: string;
     if (options.format === "json") {
       const adapters: AdapterId[] = [];
       for (const summary of built.analysis.adapters) {
@@ -626,17 +774,83 @@ export const unusedCommand = defineCommand({
         includeDev: options.includeDev,
         findings,
       };
-      process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+      content = `${JSON.stringify(payload, null, 2)}\n`;
     } else {
-      process.stdout.write(
-        renderUnusedText(built.rootName, built.graph, findings, options.includeDev),
-      );
+      content = renderUnusedText(built.rootName, built.graph, findings, options.includeDev);
     }
+
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
 
     if (options.failOnUnused) {
       const hasUnused = findings.some((record) => record.status === "UNUSED");
       return hasUnused ? 1 : 0;
     }
+    return 0;
+  },
+});
+
+function renderCyclesText(
+  rootName: string,
+  lockfile: string,
+  cycles: readonly (readonly string[])[],
+): string {
+  const lines: string[] = [
+    "Zetilace Sieve — Dependency Cycles",
+    `Repository: ${rootName} · lockfile: ${lockfile}`,
+    `Cycles: ${cycles.length}`,
+  ];
+  if (cycles.length === 0) {
+    lines.push("", "No dependency cycles found.");
+  } else {
+    cycles.forEach((cycle, index) => {
+      lines.push(`  ${index + 1}. ${cycle.join(" → ")}`);
+    });
+  }
+  return withTrailingNewline(lines.map((line) => terminalSafe(line)).join("\n"));
+}
+
+export const cyclesCommand = defineCommand({
+  meta: {
+    name: "cycles",
+    description: "List dependency cycles found in the repository lockfile graph",
+  },
+  args: cyclesArgs,
+  async run({ args }) {
+    const options = validateOptions(
+      cyclesOptionsSchema,
+      {
+        dir: args["dir"],
+        format: args["format"],
+        out: args["out"],
+        adapter: args["adapter"],
+        offline: args["offline"],
+        open: args["open"],
+        color: args["color"],
+      },
+      "cycles options",
+    );
+
+    const built = await buildSieveReport(options.dir, {
+      adapter: options.adapter,
+      offline: options.offline,
+    });
+    const cycles = built.report.graph.cycles;
+    let content: string;
+    if (options.format === "json") {
+      const payload = {
+        schemaVersion: SCHEMA_VERSION,
+        tool: toolInfo(),
+        repository: built.report.repository,
+        cycleCount: cycles.length,
+        cycles,
+      };
+      content = `${JSON.stringify(payload, null, 2)}\n`;
+    } else {
+      content = renderCyclesText(built.rootName, built.graph.lockfile, cycles);
+    }
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return 0;
   },
 });
@@ -656,9 +870,11 @@ export const reportCommand = defineCommand({
         theme: args["theme"],
         title: args["title"],
         format: args["format"],
+        lang: args["lang"],
         adapter: args["adapter"],
         cacheDir: args["cache-dir"],
         offline: args["offline"],
+        open: args["open"],
       },
       "report options",
     );
@@ -672,7 +888,10 @@ export const reportCommand = defineCommand({
     let content: string;
     switch (options.format) {
       case "html": {
-        const htmlOptions: Parameters<typeof renderHtml>[1] = { theme: options.theme };
+        const htmlOptions: Parameters<typeof renderHtml>[1] = {
+          theme: options.theme,
+          lang: options.lang,
+        };
         if (options.title !== undefined) {
           htmlOptions.title = options.title;
         }
@@ -686,7 +905,8 @@ export const reportCommand = defineCommand({
         content = renderSarif(built.report);
         break;
     }
-    await emit(content, options.out);
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return 0;
   },
 });
@@ -731,6 +951,8 @@ export const reachCommand = defineCommand({
         out: args["out"],
         adapter: args["adapter"],
         offline: args["offline"],
+        lang: args["lang"],
+        open: args["open"],
         color: args["color"],
       },
       "reach options",
@@ -752,7 +974,7 @@ export const reachCommand = defineCommand({
         content = renderSarif(report);
         break;
       case "html":
-        content = renderHtml(report);
+        content = renderHtml(report, { lang: options.lang });
         break;
       case "text":
         content = withTrailingNewline(
@@ -760,7 +982,8 @@ export const reachCommand = defineCommand({
         );
         break;
     }
-    await emit(content, options.out);
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return 0;
   },
 });
@@ -814,6 +1037,8 @@ export const impactCommand = defineCommand({
         out: args["out"],
         adapter: args["adapter"],
         offline: args["offline"],
+        lang: args["lang"],
+        open: args["open"],
         color: args["color"],
       },
       "impact options",
@@ -846,13 +1071,14 @@ export const impactCommand = defineCommand({
         content = renderJson(report, { deterministic: true });
         break;
       case "html":
-        content = renderHtml(report);
+        content = renderHtml(report, { lang: options.lang });
         break;
       case "text":
         content = renderImpactText(built.rootName, result, options.offline);
         break;
     }
-    await emit(content, options.out);
+    const out = resolveOutputPath(options.out, options.format, options.open);
+    await emit(content, out, options.open);
     return 0;
   },
 });
