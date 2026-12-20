@@ -2,13 +2,20 @@ import vm from "node:vm";
 
 import type { PackageUsageRecord, SieveReport } from "@zetilace/sieve-graph";
 import {
+  buildRouteGraphData,
   escapeHtml,
+  I18N_DICT,
+  REPORT_LANG_STORAGE_KEY,
   renderHtml,
   renderJson,
   renderSarif,
   renderTerminal,
+  resolveReportLocale,
+  translateReportText,
 } from "@zetilace/sieve-reporter";
 import { describe, expect, it } from "vitest";
+
+import { safeJsonForScript } from "../src/html-script.js";
 
 function makeReport(options: { extended?: boolean; generatedAt?: string } = {}): SieveReport {
   const extended = options.extended ?? true;
@@ -519,6 +526,148 @@ describe("renderSarif", () => {
   });
 });
 
+describe("report i18n", () => {
+  it("keeps EN and ID dictionary key sets aligned with non-empty translations", () => {
+    const enKeys = Object.keys(I18N_DICT.en).sort();
+    const idKeys = Object.keys(I18N_DICT.id).sort();
+    expect(idKeys).toEqual(enKeys);
+    for (const key of enKeys) {
+      expect(I18N_DICT.en[key]?.trim().length, `en:${key}`).toBeGreaterThan(0);
+      expect(I18N_DICT.id[key]?.trim().length, `id:${key}`).toBeGreaterThan(0);
+    }
+    expect(REPORT_LANG_STORAGE_KEY).toBe("sieve-report-lang");
+  });
+
+  it("interpolates params, handles plurals, and falls back safely", () => {
+    expect(translateReportText("en", "view.graph")).toBe("Route Graph");
+    expect(translateReportText("id", "view.graph")).toBe("Graf Rute");
+    expect(translateReportText("en", "findings.count", { shown: 2, total: 5 })).toBe(
+      "2 of 5 findings",
+    );
+    expect(translateReportText("id", "findings.count", { shown: 2, total: 5 })).toBe(
+      "2 dari 5 temuan",
+    );
+    expect(translateReportText("en", "table.shortestPaths", { count: 1 })).toBe("1 shortest path");
+    expect(translateReportText("en", "table.shortestPaths", { count: 3 })).toBe("3 shortest paths");
+    expect(translateReportText("id", "table.shortestPaths", { count: 1 })).toBe(
+      "1 jalur terpendek",
+    );
+    expect(translateReportText("id", "table.shortestPaths", { count: 4 })).toBe(
+      "4 jalur terpendek",
+    );
+    expect(translateReportText("id", "missing.key")).toBe("missing.key");
+    expect(translateReportText("id", "section.01.note", { workspaceCount: 2, totalNodes: 7 })).toBe(
+      "Pemindaian lokal deterministik pada 2 workspace dan 7 node graf dependensi.",
+    );
+    expect(resolveReportLocale("id")).toBe("id");
+    expect(resolveReportLocale("en")).toBe("en");
+    expect(resolveReportLocale("fr")).toBe("en");
+    expect(resolveReportLocale(undefined)).toBe("en");
+
+    const partialId = { ...I18N_DICT.id };
+    delete partialId["view.graph"];
+    expect(translateReportText("id", "view.graph")).toBe("Graf Rute");
+  });
+});
+
+describe("route graph data", () => {
+  it("builds deterministic workspace, evidence, transitive, cycle, and duplicate data", () => {
+    const report = structuredClone(makeReport());
+    report.usage.sort((a, b) => {
+      const left = `${a.workspace}:${a.packageName}`;
+      const right = `${b.workspace}:${b.packageName}`;
+      return left < right ? -1 : left > right ? 1 : 0;
+    });
+    for (const record of report.usage) {
+      record.evidence.sort((a, b) => {
+        if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+        if (a.line !== b.line) return a.line - b.line;
+        return a.column - b.column;
+      });
+    }
+    const graph = buildRouteGraphData(report);
+
+    expect(graph.rootName).toBe("fixture-report");
+    expect(graph.workspaces).toEqual([
+      { name: "shared", path: "packages/shared" },
+      { name: "web", path: "." },
+    ]);
+    expect(graph.cycles).toEqual([["debug@4.4.3", "ms@2.1.3"]]);
+    expect(graph.duplicates).toEqual([{ name: "ms", versions: ["2.0.0", "2.1.3"] }]);
+    expect(
+      graph.records.map((record) => `${record.index}:${record.workspace}:${record.packageName}`),
+    ).toEqual([
+      "0:shared:zod",
+      "1:web:@fixture/shared",
+      "2:web:lodash-es",
+      "3:web:ms",
+      "4:web:react",
+      "5:web:vite",
+    ]);
+
+    const react = graph.records.find((record) => record.packageName === "react");
+    expect(react).toMatchObject({
+      status: "USED",
+      direct: true,
+      declaredSections: ["dependencies"],
+      resolvedVersions: ["19.3.1"],
+      runtimeUsed: true,
+      typeOnlyUsed: false,
+      proof: "ADAPTER / PROVEN",
+      transitive: [],
+      cycle: false,
+      duplicate: false,
+    });
+    expect(react?.evidence).toHaveLength(2);
+    expect(react?.evidence.map((entry) => `${entry.file}:${entry.line}:${entry.column}`)).toEqual([
+      "src/App.tsx:2:1",
+      "src/App.tsx:4:15",
+    ]);
+    expect(react?.shortestPaths).toEqual([["workspace:web", "react@19.3.1"]]);
+
+    const ms = graph.records.find((record) => record.packageName === "ms");
+    expect(ms).toMatchObject({
+      workspace: "web",
+      status: "PHANTOM",
+      direct: false,
+      depth: 1,
+      proof: "PROVEN",
+      cycle: true,
+      cycleChains: [["debug@4.4.3", "ms@2.1.3"]],
+      duplicate: true,
+      duplicateVersions: ["2.0.0", "2.1.3"],
+    });
+
+    const zod = graph.records.find((record) => record.packageName === "zod");
+    expect(zod).toMatchObject({
+      workspace: "shared",
+      status: "INDETERMINATE",
+      direct: true,
+      depth: 1,
+      proof: "INDETERMINATE",
+      evidence: [],
+      shortestPaths: [],
+    });
+
+    const lodash = graph.records.find((record) => record.packageName === "lodash-es");
+    expect(lodash).toMatchObject({ status: "UNUSED", proof: "—", direct: true });
+
+    const withTransitive = structuredClone(report);
+    const reactRecord = findUsage(withTransitive, "react");
+    reactRecord.shortestPaths.push([
+      "workspace:web",
+      "react@19.3.1",
+      "scheduler@0.26.0",
+      "object-assign@4.1.1",
+    ]);
+    const transitiveGraph = buildRouteGraphData(withTransitive);
+    const transitiveReact = transitiveGraph.records.find(
+      (record) => record.packageName === "react",
+    );
+    expect(transitiveReact?.transitive).toEqual(["object-assign@4.1.1", "scheduler@0.26.0"]);
+  });
+});
+
 describe("renderHtml", () => {
   it("renders the Warm Editorial Minimalism structure, tokens, and print CSS offline", () => {
     const html = renderHtml(makeReport());
@@ -611,8 +760,8 @@ describe("renderHtml", () => {
     expect(html).not.toContain("<Custom");
     expect(html).not.toContain('<section class="report-section" id="reachability">');
     expect(html).not.toContain('<section class="report-section" id="impact">');
-    expect(html).not.toContain("Reachability Proofs");
-    expect(html).not.toContain("Change Impact");
+    expect(html).not.toContain('data-i18n="section.reachability.title"');
+    expect(html).not.toContain('data-i18n="section.impact.title"');
 
     const withExtras = renderHtml(makeReport(), { title: "Release Audit" });
     expect(withExtras).toContain("Release Audit");
@@ -639,6 +788,180 @@ describe("renderHtml", () => {
     expect(html).toContain("No affected call sites.");
     expect(html).toContain("ms@2.1.3 → @3.0.0");
     expect(html).not.toMatch(/box-shadow|text-shadow|drop-shadow|gradient|@import/i);
+  });
+
+  it("renders the offline Route Graph workspace and embedded data", () => {
+    const html = renderHtml(makeReport());
+    const markup = html.replace(/<script>[\s\S]*?<\/script>/, "");
+
+    expect(markup).toContain('<html lang="en" data-theme="light">');
+    expect(markup).toContain('id="view-tab-table"');
+    expect(markup).toContain('id="view-tab-graph"');
+    expect(markup).toContain('data-view="table"');
+    expect(markup).toContain('data-view="graph"');
+    expect(markup).toContain("Table View");
+    expect(markup).toContain("Route Graph");
+    expect(markup).toContain('id="findings-graph-panel"');
+    expect(markup).toContain('data-graph-total="6"');
+    expect(markup).toContain('data-graph-page-size="8"');
+    expect(markup).toContain('id="route-graph-svg"');
+    expect(markup).toContain('id="graph-viewport"');
+    expect(markup).toContain('id="graph-edges"');
+    expect(markup).toContain('id="graph-nodes"');
+    expect(markup).toContain('id="arrow-used"');
+    expect(markup).toContain('id="arrow-cycle"');
+    expect(markup).toContain('id="arrow-active"');
+    expect(markup).toContain('id="graph-inspector"');
+    expect(markup).toContain("Node Inspector");
+    expect(markup).toContain("Select a node to inspect its route.");
+    expect(markup).toContain('id="graph-legend"');
+    expect(markup).toContain("WORKSPACE");
+    expect(markup).toContain("DIRECT DEPENDENCIES");
+    expect(markup).toContain("EVIDENCE / ADAPTER");
+    expect(markup).toContain("TRANSITIVE / CYCLES");
+    expect(markup).toContain('data-graph-filter="all"');
+    expect(markup).toContain('data-graph-filter="USED"');
+    expect(markup).toContain('data-graph-filter="CONFIG_OR_PLUGIN"');
+    expect(markup).toContain('data-graph-filter="UNUSED"');
+    expect(markup).toContain('data-graph-filter="PHANTOM"');
+    expect(markup).toContain('data-graph-filter="INDETERMINATE"');
+    expect(markup).toContain('data-graph-filter="cycles"');
+    expect(markup).toContain('data-graph-filter="duplicates"');
+    expect(markup).toContain("Filter node or path...");
+    expect(markup).toContain('data-graph-action="fit"');
+    expect(markup).toContain('data-graph-action="zoom-in"');
+    expect(markup).toContain('data-graph-action="zoom-out"');
+    expect(markup).toContain('data-graph-action="reset"');
+    expect(markup).toContain('id="graph-prev"');
+    expect(markup).toContain('id="graph-next"');
+    expect(markup).toContain("Page 1 / 1 · 6 routes");
+    expect(markup).toContain('id="lang-en"');
+    expect(markup).toContain('id="lang-id"');
+    expect(markup).toContain('data-lang="en"');
+    expect(markup).toContain('data-lang="id"');
+    expect(markup).toContain('data-i18n="section.01.title"');
+    expect(markup).toContain("data-i18n-params=");
+
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+    expect(script).toContain("var I18N =");
+    expect(script).toContain("var GRAPH =");
+    expect(script).toContain("var META =");
+    expect(script).toContain('STORAGE_KEY = "sieve-report-lang"');
+    expect(script).toContain("document.createElementNS");
+    expect(script).toContain("localStorage.setItem");
+    expect(script).toContain("Node Inspector");
+    expect(script).toContain("GRAPH_ROUTE_HEIGHT = 88");
+    expect(script).not.toContain("innerHTML");
+    expect(script).not.toContain("insertAdjacentHTML");
+    expect(script).not.toMatch(/<script[^>]+src=/i);
+  });
+
+  it("paginates Route Graph summary information for large report sets", () => {
+    const report = makeReport();
+    const template = report.usage[0];
+    if (template === undefined) {
+      throw new Error("Missing usage template");
+    }
+    for (let index = 0; index < 4; index += 1) {
+      const extra = structuredClone(template);
+      extra.packageName = `extra-${index}`;
+      extra.workspace = "web";
+      report.usage.push(extra);
+    }
+    const markup = renderHtml(report).replace(/<script>[\s\S]*?<\/script>/, "");
+    expect(markup).toContain('data-graph-total="10"');
+    expect(markup).toContain("Page 1 / 2 · 10 routes");
+  });
+
+  it("server-renders Indonesian copy and keeps technical values raw", () => {
+    const html = renderHtml(makeReport(), { lang: "id" });
+    const markup = html.replace(/<script>[\s\S]*?<\/script>/, "");
+
+    expect(markup).toContain('<html lang="id" data-theme="light">');
+    expect(markup).toContain('class="lang-button is-active" id="lang-id"');
+    expect(markup).toContain('<span class="section-index">01</span>');
+    expect(markup).toContain("Ringkasan KPI Eksekutif");
+    expect(markup).toContain("Ledger Temuan");
+    expect(markup).toContain("Tampilan Tabel");
+    expect(markup).toContain("Graf Rute");
+    expect(markup).toContain("Inspektur Node");
+    expect(markup).toContain("Filter node atau jalur...");
+    expect(markup).toContain("Semua status");
+    expect(markup).toContain(
+      "Pemindaian lokal deterministik pada 2 workspace dan 7 node graf dependensi.",
+    );
+    expect(markup).toContain("Dihasilkan secara lokal oleh Zetilace Sieve");
+    expect(markup).toContain("workspace:web → react@19.3.1");
+    expect(markup).toContain("CONFIG_OR_PLUGIN");
+    expect(markup).toContain("PHANTOM");
+    expect(markup).toContain("src/App.tsx:4:15");
+    expect(markup).not.toContain("Executive KPI Ledger");
+    expect(markup).not.toContain("Findings Ledger");
+    expect(markup).not.toContain("Table View");
+    expect(markup).not.toContain("Page 1 /");
+    expect(markup).toContain('data-i18n="section.01.title"');
+    expect(markup).not.toMatch(/https?:\/\//i);
+    expect(html.match(/<script\b/gi)).toHaveLength(1);
+    const idScript = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+    expect(idScript).toContain("Lompat ke baris tabel");
+    expect(idScript).toContain("Graf rute dependensi");
+
+    const custom = renderHtml(makeReport(), {
+      lang: "id",
+      title: "Audit Rilis <Aman>",
+    });
+    const customMarkup = custom.replace(/<script>[\s\S]*?<\/script>/, "");
+    expect(customMarkup).toContain("Audit Rilis &lt;Aman&gt;");
+    expect(customMarkup).toContain(
+      "<title>Audit Rilis &lt;Aman&gt; · fixture-report · Zetilace Sieve</title>",
+    );
+    const customScript = /<script>([\s\S]*?)<\/script>/.exec(custom)?.[1] ?? "";
+    expect(customScript).toContain("Audit Rilis \\u003cAman\\u003e");
+    expect(customScript).toContain("var locale = META.locale");
+  });
+
+  it("hides interactive controls in print CSS while keeping the table visible", () => {
+    const html = renderHtml(makeReport());
+    const printCss = html.slice(html.indexOf("@media print"));
+    expect(printCss).toContain(".theme-toggle");
+    expect(printCss).toContain(".lang-switch");
+    expect(printCss).toContain(".view-switcher");
+    expect(printCss).toContain(".graph-panel");
+    expect(printCss).toContain("display: none !important");
+    expect(printCss).toContain(".view-panel--table[hidden]");
+    expect(printCss).toContain("display: block !important");
+  });
+
+  it("escapes hostile script data without breaking the single inline script", () => {
+    expect(safeJsonForScript({ text: "</script><script>alert(1)</script>&\u2028\u2029" })).toBe(
+      '{"text":"\\u003c/script\\u003e\\u003cscript\\u003ealert(1)\\u003c/script\\u003e\\u0026\\u2028\\u2029"}',
+    );
+    const hostile = '</script><script>alert("x")</script>';
+    const report = makeReport();
+    report.repository.rootName = `root${hostile}`;
+    const first = report.usage[0];
+    if (first === undefined) {
+      throw new Error("Missing usage record");
+    }
+    first.packageName = `pkg${hostile}`;
+    first.workspace = `ws${hostile}`;
+    const firstEvidence = first.evidence[0];
+    if (firstEvidence !== undefined) {
+      firstEvidence.specifier = hostile;
+      firstEvidence.file = `src/${hostile}.ts`;
+    }
+    const html = renderHtml(report, { title: `title${hostile}`, lang: "id" });
+    const markup = html.replace(/<script>[\s\S]*?<\/script>/, "");
+
+    expect(html.match(/<script\b/gi)).toHaveLength(1);
+    expect(markup).not.toContain("</script><script");
+    expect(markup).not.toContain("<script>alert");
+    expect(markup).toContain("&lt;/script&gt;");
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+    expect(script).not.toContain("</script>");
+    expect(script).toContain("\\u003c/script\\u003e");
+    expect(script).toContain("\\u003cscript\\u003e");
+    expect(() => new vm.Script(script)).not.toThrow();
   });
 
   it("HTML-escapes every dynamic field against XSS injection", () => {

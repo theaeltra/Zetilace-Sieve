@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * `@zetilace/sieve` CLI entrypoint (`zsieve`, alias `sieve`).
+ * `@zetilace/sieve` CLI entrypoint (`zsieve`, aliases `sieve`, `zs`).
  *
- * Commands: `scan`, `trace`, `unused`, `report`, `reach`, `impact`, `intel sync`,
- * `intel status`.
+ * Commands: `scan`, `trace` (`why`), `unused`, `cycles`, `report` (`html`),
+ * `reach`, `impact`, `intel sync`, `intel status`.
  * Exit codes: `0` clean/passed, `1` policy threshold triggered,
  * `2` input/configuration error, `3` unexpected internal error.
  */
@@ -17,6 +17,8 @@ import { IntelInputError } from "@zetilace/sieve-intel";
 import { type ArgsDef, type CommandDef, defineCommand, renderUsage, runCommand } from "citty";
 
 import {
+  cyclesArgs,
+  cyclesCommand,
   impactArgs,
   impactCommand,
   intelCommand,
@@ -36,12 +38,12 @@ import {
   unusedCommand,
 } from "./commands.js";
 import { CliInputError, errorMessage } from "./errors.js";
-import { parseStrictArgs } from "./parse.js";
+import { parseStrictArgs, type StrictParseRequirements } from "./parse.js";
 import { CLI_VERSION } from "./version.js";
 
 export { SCHEMA_VERSION };
 
-export const CLI_BINARIES = ["zsieve", "sieve"] as const;
+export const CLI_BINARIES = ["zsieve", "sieve", "zs"] as const;
 
 export const rootCommand = defineCommand({
   meta: {
@@ -53,12 +55,71 @@ export const rootCommand = defineCommand({
     scan: scanCommand,
     trace: traceCommand,
     unused: unusedCommand,
+    cycles: cyclesCommand,
     report: reportCommand,
     reach: reachCommand,
     impact: impactCommand,
     intel: intelCommand,
   },
 });
+
+const COMMAND_ALIASES: Record<string, string> = {
+  why: "trace",
+  html: "report",
+};
+
+const KNOWN_COMMANDS = new Set([
+  "scan",
+  "trace",
+  "unused",
+  "cycles",
+  "report",
+  "reach",
+  "impact",
+  "intel",
+  ...Object.keys(COMMAND_ALIASES),
+]);
+
+function rootHelpText(): string {
+  return `Zetilace Sieve — deterministic, local-first dependency intelligence
+
+USAGE
+  zsieve [command] [options]
+  zsieve                     Scan the current directory (same as \`zsieve scan .\`)
+  zsieve <dir>               Scan a directory with smart defaults
+
+QUICK COMMANDS
+  zsieve                          Scan current project (text)
+  zsieve -j                       Scan current project as JSON
+  zsieve scan <dir> -f html -o    Write .sieve/report.html
+  zsieve report <dir> -o [path]   Generate standalone offline HTML report
+  zsieve html <dir> -O            Generate and open the HTML report
+  zsieve why <pkg>                Trace dependency paths and usages (alias: trace)
+  zsieve unused [dir]             List unused, phantom, and indeterminate packages
+  zsieve cycles [dir]             List dependency cycles
+  zsieve reach [dir]              Vulnerability reachability proofs from local intel cache
+  zsieve impact <pkg> <from> <to> Diff public .d.ts APIs and map affected call sites
+  zsieve intel sync --from <dir>  Import offline OSV snapshot into the local SQLite cache
+  zsieve intel status             Show local intel cache status
+
+SHARED SHORTHANDS
+  -f, --format <table|json|html|sarif>   Output format (table aliases text)
+  -j, --json                             JSON output
+  -H, --html                             HTML output
+  -o, --out [path]                       Output path; bare flag uses .sieve/report.<ext>
+  -w, --ws, --workspace <name>           Restrict trace to one workspace
+  -n, --limit, --max-paths <n>           Maximum shortest paths (trace)
+  -l, --lang <en|id>                     HTML report language (default: en)
+  -O, --open                             Open written output locally (best effort)
+  --no-color                             Disable ANSI terminal colors
+
+COMMANDS
+  scan, trace (why), unused, cycles, report (html), reach, impact,
+  intel (sync, status)
+
+Run \`zsieve <command> --help\` for full command options.
+`;
+}
 
 function hasHelpFlag(rawArgs: readonly string[]): boolean {
   for (const token of rawArgs) {
@@ -90,71 +151,115 @@ async function printUsage<T extends ArgsDef>(
   process.stdout.write(`${usage}\n`);
 }
 
+async function runStrict<T extends ArgsDef>(
+  command: CommandDef<T>,
+  argsDef: T,
+  rawArgs: readonly string[],
+  commandName: string,
+  requirements: StrictParseRequirements = {},
+): Promise<number> {
+  const { normalized } = parseStrictArgs(argsDef, rawArgs, commandName, requirements);
+  const { result } = await runCommand(command, { rawArgs: normalized });
+  return typeof result === "number" ? result : 0;
+}
+
+function isImplicitScanPath(token: string): boolean {
+  if (
+    token === "." ||
+    token === ".." ||
+    token.startsWith("./") ||
+    token.startsWith("../") ||
+    path.isAbsolute(token)
+  ) {
+    return true;
+  }
+  try {
+    return fs.statSync(path.resolve(token)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 async function dispatch(rawArgs: readonly string[]): Promise<number> {
   const [first, ...rest] = rawArgs;
-  if (first === undefined || first === "--help" || first === "-h" || first === "help") {
-    await printUsage(rootCommand);
-    return 0;
-  }
   if (first === "--version" || first === "-v") {
     process.stdout.write(`${CLI_VERSION}\n`);
     return 0;
   }
+  if (first === undefined) {
+    return runStrict(scanCommand, scanArgs, [], "scan", { maxPositionals: 1 });
+  }
+  if (first === "--help" || first === "-h" || first === "help") {
+    process.stdout.write(rootHelpText());
+    return 0;
+  }
+  if (first.startsWith("-")) {
+    if (hasHelpFlag(rawArgs)) {
+      await printUsage(scanCommand, rootCommand);
+      return 0;
+    }
+    return runStrict(scanCommand, scanArgs, rawArgs, "scan", { maxPositionals: 1 });
+  }
+  if (!KNOWN_COMMANDS.has(first) && isImplicitScanPath(first)) {
+    return runStrict(scanCommand, scanArgs, rawArgs, "scan", { maxPositionals: 1 });
+  }
 
-  switch (first) {
+  const commandName = COMMAND_ALIASES[first] ?? first;
+  switch (commandName) {
     case "scan": {
       if (hasHelpFlag(rest)) {
         await printUsage(scanCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(scanArgs, rest, "scan", { maxPositionals: 1 });
-      const { result } = await runCommand(scanCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(scanCommand, scanArgs, rest, "scan", { maxPositionals: 1 });
     }
     case "trace": {
       if (hasHelpFlag(rest)) {
         await printUsage(traceCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(traceArgs, rest, "trace", { minPositionals: 1, maxPositionals: 1 });
-      const { result } = await runCommand(traceCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(traceCommand, traceArgs, rest, "trace", {
+        minPositionals: 1,
+        maxPositionals: 1,
+      });
     }
     case "unused": {
       if (hasHelpFlag(rest)) {
         await printUsage(unusedCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(unusedArgs, rest, "unused", { maxPositionals: 1 });
-      const { result } = await runCommand(unusedCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(unusedCommand, unusedArgs, rest, "unused", { maxPositionals: 1 });
+    }
+    case "cycles": {
+      if (hasHelpFlag(rest)) {
+        await printUsage(cyclesCommand, rootCommand);
+        return 0;
+      }
+      return runStrict(cyclesCommand, cyclesArgs, rest, "cycles", { maxPositionals: 1 });
     }
     case "report": {
       if (hasHelpFlag(rest)) {
         await printUsage(reportCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(reportArgs, rest, "report", { maxPositionals: 1 });
-      const { result } = await runCommand(reportCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(reportCommand, reportArgs, rest, "report", { maxPositionals: 1 });
     }
     case "reach": {
       if (hasHelpFlag(rest)) {
         await printUsage(reachCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(reachArgs, rest, "reach", { maxPositionals: 1 });
-      const { result } = await runCommand(reachCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(reachCommand, reachArgs, rest, "reach", { maxPositionals: 1 });
     }
     case "impact": {
       if (hasHelpFlag(rest)) {
         await printUsage(impactCommand, rootCommand);
         return 0;
       }
-      parseStrictArgs(impactArgs, rest, "impact", { minPositionals: 3, maxPositionals: 3 });
-      const { result } = await runCommand(impactCommand, { rawArgs: rest });
-      return typeof result === "number" ? result : 0;
+      return runStrict(impactCommand, impactArgs, rest, "impact", {
+        minPositionals: 3,
+        maxPositionals: 3,
+      });
     }
     case "intel": {
       const [subcommand, ...subRest] = rest;
@@ -172,21 +277,19 @@ async function dispatch(rawArgs: readonly string[]): Promise<number> {
           await printUsage(intelSyncCommand, intelCommand);
           return 0;
         }
-        parseStrictArgs(intelSyncArgs, subRest, "intel sync", {
+        return runStrict(intelSyncCommand, intelSyncArgs, subRest, "intel sync", {
           maxPositionals: 0,
           requiredFlags: ["from"],
         });
-        const { result } = await runCommand(intelSyncCommand, { rawArgs: subRest });
-        return typeof result === "number" ? result : 0;
       }
       if (subcommand === "status") {
         if (hasHelpFlag(subRest)) {
           await printUsage(intelStatusCommand, intelCommand);
           return 0;
         }
-        parseStrictArgs(intelStatusArgs, subRest, "intel status", { maxPositionals: 0 });
-        const { result } = await runCommand(intelStatusCommand, { rawArgs: subRest });
-        return typeof result === "number" ? result : 0;
+        return runStrict(intelStatusCommand, intelStatusArgs, subRest, "intel status", {
+          maxPositionals: 0,
+        });
       }
       throw new CliInputError(
         `Unknown intel subcommand: ${subcommand}. Run \`zsieve intel --help\` for usage.`,

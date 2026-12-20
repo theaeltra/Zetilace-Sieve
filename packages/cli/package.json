@@ -1,7 +1,7 @@
 {
   "name": "@zetilace/sieve",
   "version": "1.0.1",
-  "description": "Zetilace Sieve CLI \u2014 deterministic, local-first dependency intelligence (zsieve / sieve).",
+  "description": "Zetilace Sieve CLI — deterministic, local-first dependency intelligence (zsieve / sieve / zs).",
   "license": "MIT",
   "author": "Zetilace Group",
   "repository": {
@@ -22,7 +22,8 @@
   "types": "./dist/index.d.ts",
   "bin": {
     "zsieve": "./dist/index.js",
-    "sieve": "./dist/index.js"
+    "sieve": "./dist/index.js",
+    "zs": "./dist/index.js"
   },
   "exports": {
     ".": {

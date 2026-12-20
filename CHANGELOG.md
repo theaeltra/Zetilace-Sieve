@@ -4,6 +4,24 @@ All notable changes to **Zetilace Sieve** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) alongside JSON output `schemaVersion` (`1.0.0`).
 
+## [Unreleased]
+
+### Added
+- Standalone HTML report **Route Graph** view: inline SVG dependency route visualization in four columns (`WORKSPACE`, `DIRECT DEPENDENCIES`, `EVIDENCE / ADAPTER`, `TRANSITIVE / CYCLES`) with deterministic pagination, status filters, node/path search, fit/zoom/pan controls, pan/zoom reset, a Node Inspector with proof/evidence/shortest-route details and `Jump to table row`, and print-safe fallback to the tabular ledger.
+- HTML report **EN / ID bilingual UI**: masthead `EN | ID` switch with instant translation, `localStorage` persistence (`sieve-report-lang`), safe fallback when storage is unavailable, and CLI `--lang en|id` (default `en`) for server-rendered initial language. Technical values (package names, paths, specifiers, lockfiles, adapters, versions, status/proof enums) stay raw.
+- New `zs` CLI binary alias alongside `sieve` and `zsieve`.
+- `cycles [dir]` command with text and deterministic JSON output.
+- Command aliases `trace` → `why` and `report` → `html`.
+- Shorthand flags across commands: `-f/--format` (`table` aliases `text`), `-j/--json`, `-H/--html`, `-o/--out [path]`, `-w/--ws/--workspace`, `-n/--limit/--max-paths`, `-l/--lang`, `-O/--open`.
+- Smart output defaults: bare `-o`/`--out` writes `.sieve/report.html`, `.sieve/report.json`, `.sieve/report.sarif`, or `.sieve/report.txt` depending on format; `-O` writes to the same default path when no output path is given. Local file opening is best-effort and skipped in tests/CI.
+- Implicit scan ergonomics: bare `sieve` (or `sieve -j`) scans `.`, and `sieve <existing-dir>` scans that directory directly. `[dir]` is optional wherever it defaults to `.`.
+- HTML report and CLI tests for Route Graph markup/data, script-safe JSON embedding, EN/ID dictionary parity and translation, `--lang`, print CSS, short commands, aliases, smart `-o`, implicit scans, and preserved legacy flags/errors.
+
+### Changed
+- `report`, `scan`, `reach`, and `impact` accept `--lang en|id` for initial HTML report language, and `trace`, `unused`, `cycles`, `scan`, `report`, `reach`, and `impact` accept `-o/--out` and `-O/--open`.
+- CLI help now lists Quick Commands and shared shorthands first. Existing commands, long flags, aliases, and exit-code behavior remain backward compatible.
+- JSON report contract remains `schemaVersion: "1.0.0"`; package version remains `1.0.1` until a separate release.
+
 ## [1.0.1] - 2026-12-20
 
 ### Fixed
