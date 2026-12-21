@@ -20,6 +20,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    globalSetup: ["./vitest.global-setup.ts"],
     include: ["packages/*/src/**/*.test.ts", "packages/*/test/**/*.test.ts"],
     passWithNoTests: false,
   },

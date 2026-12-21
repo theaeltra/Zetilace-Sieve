@@ -5,6 +5,7 @@
   },
   "include": [
     "vitest.config.ts",
+    "vitest.global-setup.ts",
     "packages/*/src/**/*.ts",
     "packages/*/src/**/*.tsx",
     "packages/*/tsup*.config.ts",

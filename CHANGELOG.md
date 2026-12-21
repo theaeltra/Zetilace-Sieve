@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - Published tarballs exclude source maps (`!dist/**/*.map`) for `@zetilace/sieve` and `@zetilace/sieve-ui`, reducing install footprint without changing runtime behavior.
 
+### Fixed
+- Vitest now builds workspace packages once in global setup instead of concurrently from individual E2E suites, preventing clean-checkout CI races on `dist/` that made CLI scans exit with status `1`.
+
 ### Compatibility
 - JSON report contract remains `schemaVersion: "1.0.0"`.
 

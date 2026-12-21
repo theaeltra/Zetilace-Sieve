@@ -1,44 +1,14 @@
-import {
-  type ChildProcessWithoutNullStreams,
-  execFileSync,
-  spawn,
-  spawnSync,
-} from "node:child_process";
+import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 300_000 });
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const CLI_ENTRY = path.join(REPO_ROOT, "packages/cli/dist/index.js");
-const UI_DIST_ENTRY = path.join(REPO_ROOT, "packages/sieve-ui/dist/index.js");
-const UI_CLIENT_INDEX = path.join(REPO_ROOT, "packages/sieve-ui/dist/client/index.html");
 const NODE_BASIC = path.join(REPO_ROOT, "fixtures/node-basic");
-
-const REQUIRED_ARTIFACTS = [
-  CLI_ENTRY,
-  UI_DIST_ENTRY,
-  UI_CLIENT_INDEX,
-  path.join(REPO_ROOT, "packages/graph/dist/index.js"),
-  path.join(REPO_ROOT, "packages/analyzer/dist/index.js"),
-  path.join(REPO_ROOT, "packages/intel/dist/index.js"),
-  path.join(REPO_ROOT, "packages/reachability/dist/index.js"),
-  path.join(REPO_ROOT, "packages/impact/dist/index.js"),
-  path.join(REPO_ROOT, "packages/reporter/dist/index.js"),
-];
-
-function ensureBuiltArtifacts(): void {
-  if (REQUIRED_ARTIFACTS.every((artifact) => fs.existsSync(artifact))) {
-    return;
-  }
-  execFileSync("pnpm", ["build"], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
-}
 
 function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
@@ -149,10 +119,6 @@ function sessionCookieFrom(response: Response): string {
 describe("zsieve ui local dashboard E2E", () => {
   const manifestBefore = fs.readFileSync(path.join(NODE_BASIC, "package.json"), "utf8");
   const lockfileBefore = fs.readFileSync(path.join(NODE_BASIC, "package-lock.json"), "utf8");
-
-  beforeAll(() => {
-    ensureBuiltArtifacts();
-  });
 
   afterAll(() => {
     expect(fs.readFileSync(path.join(NODE_BASIC, "package.json"), "utf8")).toBe(manifestBefore);
