@@ -95,7 +95,7 @@ export interface FrameworkAdapter {
 2. **`react` (Vite / SPA):**
    - Detects `react` + (`vite` or SPA entry HTML).
    - Entry points: `index.html` script references, `src/main.*`, `src/index.*`.
-   - Recognizes JSX/TSX runtime imports (`react/jsx-runtime`), `React.lazy(() => import(...))`, CSS/font/asset imports, and `sideEffects` imports.
+   - Recognizes JSX/TSX runtime imports (`<jsxImportSource>/jsx-runtime`, following `tsconfig.json` `extends` chains and defaulting to `react/jsx-runtime`), `React.lazy(() => import(...))`, CSS/font/asset imports, and `sideEffects` imports.
 3. **`next` (App & Pages Router):**
    - Detects `next` in manifest dependencies.
    - Entry points: Next.js file conventions under `app/` and `src/app/` (`page`, `layout`, `loading`, `error`, `not-found`, `global-error`, `route`, `template`, `default`, `middleware`, `instrumentation`) and `pages/` / `src/pages/`.

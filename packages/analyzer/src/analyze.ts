@@ -16,6 +16,7 @@ import {
   mergeResolverOverrideObjects,
   type WorkspaceAdapterPlan,
 } from "./adapters/index.js";
+import { isRecord, parseJsonc } from "./adapters/util.js";
 import { extractFileImports } from "./extractor.js";
 import { buildUsageLedger, type UsageObservation } from "./ledger.js";
 import { workspaceForFile } from "./paths.js";
@@ -69,6 +70,60 @@ function dedupeDiagnostics(diagnostics: readonly DiagnosticRecord[]): Diagnostic
     unique.set(diagnosticKey(diagnostic), diagnostic);
   }
   return sortDiagnostics([...unique.values()]);
+}
+
+async function readJsxImportSource(rootAbs: string, workspacePath: string): Promise<string> {
+  const base = workspacePath === "." ? "" : `${workspacePath.replaceAll("\\", "/")}/`;
+  let current = `${base}tsconfig.json`;
+  const visited = new Set<string>();
+  for (let depth = 0; depth < 32; depth += 1) {
+    if (visited.has(current)) {
+      break;
+    }
+    visited.add(current);
+    let text: string;
+    try {
+      text = await fsp.readFile(path.join(rootAbs, ...current.split("/")), "utf8");
+    } catch {
+      break;
+    }
+    let data: unknown;
+    try {
+      data = parseJsonc(text);
+    } catch {
+      break;
+    }
+    if (!isRecord(data)) {
+      break;
+    }
+    const options = data["compilerOptions"];
+    if (isRecord(options)) {
+      const source = options["jsxImportSource"];
+      if (typeof source === "string" && source.trim().length > 0) {
+        return source.trim();
+      }
+    }
+    const extendsValue = data["extends"];
+    const extendsList =
+      typeof extendsValue === "string"
+        ? [extendsValue]
+        : Array.isArray(extendsValue)
+          ? extendsValue.filter((entry): entry is string => typeof entry === "string")
+          : [];
+    const localExtends = extendsList.find((specifier) => specifier.startsWith("."));
+    if (localExtends === undefined) {
+      break;
+    }
+    const joined = path.posix.normalize(
+      path.posix.join(path.posix.dirname(current), localExtends.replaceAll("\\", "/")),
+    );
+    const next = joined.endsWith(".json") ? joined : `${joined}.json`;
+    if (next === ".." || next.startsWith("../") || path.posix.isAbsolute(next)) {
+      break;
+    }
+    current = next;
+  }
+  return "react";
 }
 
 function sortedWorkspaces(graph: DependencyGraph) {
@@ -145,6 +200,11 @@ export async function analyzeUsage(
     resolvers.set(plan.workspace, createModuleResolver(resolverOptions));
   }
 
+  const jsxImportSources = new Map<string, string>();
+  for (const workspace of graph.workspaces) {
+    jsxImportSources.set(workspace.name, await readJsxImportSource(rootAbs, workspace.path));
+  }
+
   const diagnostics: DiagnosticRecord[] = [...scan.diagnostics];
   const observations: UsageObservation[] = [];
 
@@ -162,12 +222,14 @@ export async function analyzeUsage(
       continue;
     }
 
+    const owner = workspaceForFile(graph.workspaces, file.relativePath);
+    const jsxImportSource = owner === undefined ? undefined : jsxImportSources.get(owner.name);
     const extraction = await extractFileImports(file.relativePath, sourceText, {
       filename: file.relativePath,
+      ...(jsxImportSource !== undefined ? { jsxImportSource } : {}),
     });
     diagnostics.push(...extraction.diagnostics);
 
-    const owner = workspaceForFile(graph.workspaces, file.relativePath);
     if (owner === undefined) {
       continue;
     }

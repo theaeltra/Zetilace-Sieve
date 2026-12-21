@@ -113,6 +113,7 @@ function isTypeOnlyExportSpecifier(specifier: unknown): boolean {
 export async function extractFlowWithBabel(
   sourceText: string,
   filename: string,
+  jsxImportSource = "react",
 ): Promise<FlowExtractionResult> {
   let parsed: unknown;
   try {
@@ -350,7 +351,7 @@ export async function extractFlowWithBabel(
   const hasJsx = firstJsxOffset !== undefined;
   if (firstJsxOffset !== undefined) {
     addReference(
-      "react/jsx-runtime",
+      `${jsxImportSource}/jsx-runtime`,
       "jsx-runtime",
       firstJsxOffset,
       "ADAPTER",

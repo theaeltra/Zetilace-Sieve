@@ -4,6 +4,20 @@ All notable changes to **Zetilace Sieve** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) alongside JSON output `schemaVersion` (`1.0.0`).
 
+## [Unreleased]
+
+### Added
+- Local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`): loopback `127.0.0.1` `node:http` server with per-run token auth and a Preact/Vite browser client covering command selection, parameter validation, Equivalent CLI preview, Table/Route Graph result views, Inspector, SSE console, EN/ID localization, light/dark themes, responsive mobile command drawer, and in-memory exports.
+- Interactive layered Route Graph in the workbench: SCC condensation, dynamic depth columns, deterministic barycenter ordering and edge port spreading, clickable/focusable route edges with endpoint highlighting and route status, plus initial viewport fitting that preserves readable labels.
+- Package metadata for `@zetilace/sieve`: local package `README.md` and npm `keywords`.
+- Analyzer JSX runtime references honor tsconfig `jsxImportSource` through local `extends` chains (default `react`), removing false React phantoms for Preact JSX projects.
+
+### Changed
+- Published tarballs exclude source maps (`!dist/**/*.map`) for `@zetilace/sieve` and `@zetilace/sieve-ui`, reducing install footprint without changing runtime behavior.
+
+### Compatibility
+- JSON report contract remains `schemaVersion: "1.0.0"`.
+
 ## [1.0.2] - 2026-12-21
 
 ### LTS
