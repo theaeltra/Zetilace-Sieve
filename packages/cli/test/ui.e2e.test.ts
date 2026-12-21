@@ -168,7 +168,7 @@ describe("zsieve ui local dashboard E2E", () => {
         commands: { id: string }[];
         server: { host: string; port: number; localOnly: boolean };
       };
-      expect(capabilities.app.version).toBe("1.0.2");
+      expect(capabilities.app.version).toBe("1.1.0");
       expect(capabilities.app.schemaVersion).toBe("1.0.0");
       expect(capabilities.repository).toMatchObject({
         rootName: "node-basic-fixture",
@@ -254,7 +254,7 @@ describe("zsieve ui local dashboard E2E", () => {
       expect(result.run.status).toBe("completed");
       expect(result.data.commandId).toBe("scan");
       expect(result.data.report.repository.rootName).toBe("node-basic-fixture");
-      expect(result.data.report.tool).toEqual({ name: "Zetilace Sieve", version: "1.0.2" });
+      expect(result.data.report.tool).toEqual({ name: "Zetilace Sieve", version: "1.1.0" });
       expect(result.data.report.summary).toMatchObject({
         usedCount: 2,
         configOrPluginCount: 1,

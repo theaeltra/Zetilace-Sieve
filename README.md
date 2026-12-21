@@ -3,7 +3,7 @@
 > **From declared packages to proven reachability.**  
 > Deterministic, local-first dependency intelligence for the TypeScript and JavaScript ecosystem — built by **Zetilace** (*Labs × Systems*). *From First Logic to Infinite Scale.*
 
-[![Release: v1.0.2 LTS](https://img.shields.io/badge/release-v1.0.2_LTS-D97757?style=flat-square)](https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.2)
+[![Release: v1.1.0](https://img.shields.io/badge/release-v1.1.0-D97757?style=flat-square)](https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.1.0)
 [![Ecosystem: TypeScript / JavaScript](https://img.shields.io/badge/ecosystem-TypeScript_%2F_JavaScript-191919?style=flat-square)](#supported-ecosystems)
 [![Mode: Local-first](https://img.shields.io/badge/mode-local--first_%2F_offline-5C5A55?style=flat-square)](#privacy-and-offline-guarantee)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2E5A44?style=flat-square)](LICENSE)
@@ -58,6 +58,7 @@ Binary `bun.lockb` files are not supported; Sieve reports an explicit input erro
 - Interactive HTML **Route Graph** with pan/zoom, status/search filters, node inspector, and print-ready table view.
 - Live **EN / ID** language switching inside the HTML report (initial language via `--lang en|id`).
 - Short CLI commands and aliases (`sieve`, `zsieve`, `zs`; `why`, `html`, `cycles`), compact flags (`-j`, `-H`, `-f`, `-o`, `-l`, `-O`), and smart output defaults under `.sieve/`.
+- Local-only offline **dashboard workbench** (`zsieve ui` / `@zetilace/sieve-ui`): loopback `127.0.0.1` server with per-run token, registry-driven command rail, Equivalent CLI preview, Table/Route Graph result views, inspector, SSE console, EN/ID and Light/Dark modes, and zero external assets or telemetry.
 - Optional read-only MCP server for coding agents.
 
 ## Privacy and offline guarantee
@@ -71,7 +72,7 @@ Binary `bun.lockb` files are not supported; Sieve reports an explicit input erro
 
 ## Release and documentation
 
-Current LTS release: **v1.0.2**, long-term support for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64). It includes the interactive Route Graph, EN/ID bilingual HTML report UI, shorter CLI commands and flags, and the Android/Termux ARM64 optional WASI resolver fallback. The JSON contract remains `schemaVersion: 1.0.0`.
+Latest GitHub source release: **v1.1.0**, for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64). It adds the local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`), the interactive layered Route Graph, and package hygiene updates while retaining the v1.0.2 capabilities. This release is not published to npm; the latest published npm version remains **1.0.2**. The JSON contract remains `schemaVersion: 1.0.0`.
 
 - [Installation and complete command guide](docs/INSTALLATION_AND_USAGE.md)
 - [Product specification](docs/SPEC.md)
@@ -94,6 +95,7 @@ packages/
 ├── impact/         # Public API diff and call-site impact mapping
 ├── reporter/       # JSON, SARIF, terminal, and HTML reports
 ├── cli/            # @zetilace/sieve (sieve / zsieve / zs)
+├── sieve-ui/       # @zetilace/sieve-ui (local-only offline dashboard workbench)
 ├── mcp/             # Optional isolated read-only MCP server
 └── resolver-wasi/   # Android-only optional resolver fallback
 

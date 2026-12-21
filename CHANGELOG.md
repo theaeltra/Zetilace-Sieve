@@ -4,7 +4,10 @@ All notable changes to **Zetilace Sieve** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) alongside JSON output `schemaVersion` (`1.0.0`).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-21
+
+### Release
+- GitHub source release `v1.1.0`; all ten workspace package manifests are versioned `1.1.0`, including the new local dashboard package `@zetilace/sieve-ui`. This GitHub release does not publish packages to npm; the published npm version remains `1.0.2`. Node.js `>=22.18.0` is required and the JSON contract remains `schemaVersion: "1.0.0"`. The product remains local-only with zero telemetry.
 
 ### Added
 - Local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`): loopback `127.0.0.1` `node:http` server with per-run token auth and a Preact/Vite browser client covering command selection, parameter validation, Equivalent CLI preview, Table/Route Graph result views, Inspector, SSE console, EN/ID localization, light/dark themes, responsive mobile command drawer, and in-memory exports.
@@ -13,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Analyzer JSX runtime references honor tsconfig `jsxImportSource` through local `extends` chains (default `react`), removing false React phantoms for Preact JSX projects.
 
 ### Changed
-- Published tarballs exclude source maps (`!dist/**/*.map`) for `@zetilace/sieve` and `@zetilace/sieve-ui`, reducing install footprint without changing runtime behavior.
+- Package tarballs exclude source maps (`!dist/**/*.map`) for `@zetilace/sieve` and `@zetilace/sieve-ui`, reducing install footprint without changing runtime behavior.
 
 ### Fixed
 - Vitest now builds workspace packages once in global setup instead of concurrently from individual E2E suites, preventing clean-checkout CI races on `dist/` that made CLI scans exit with status `1`.
@@ -101,7 +104,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HTML report escaping, offline-only assets, file-size guards, iterative graph algorithms, and honest `INDETERMINATE` downgrades for dynamic code remain enforced.
 
 ## Version Policy
-- All workspace packages share a single version (`1.0.2` for this LTS release) and the JSON contract is fixed at `schemaVersion: "1.0.0"`.
+- All workspace packages share a single version (`1.1.0` for this feature release) and the JSON contract is fixed at `schemaVersion: "1.0.0"`.
 - Versions are bumped together; breaking schema changes require a major version bump and an update to `docs/SCHEMA.md`.
 
+[1.1.0]: https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.1.0
 [1.0.0]: https://github.com/theaeltra/Zetilace-Sieve/releases/tag/v1.0.0

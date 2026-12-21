@@ -2,7 +2,7 @@
 
 Local-only interactive workbench for **Zetilace Sieve** — a deterministic, offline dashboard over the real `sieve` CLI command surface.
 
-> **Status:** local UI phases complete (uncommitted on `feat/local-ui-dashboard`), package version `0.1.0` (unreleased; aligned at release time). Targets the TypeScript & JavaScript ecosystem only.
+> **Status:** Released as part of Zetilace Sieve v1.1.0 (`@zetilace/sieve-ui@1.1.0`); local-only and offline. Targets the TypeScript & JavaScript ecosystem only.
 
 ## What it is
 
@@ -100,7 +100,7 @@ import {
 const session = await startUiServer({
   cwd: "/path/to/repo", // default process.cwd()
   port: 0, // default 0 (ephemeral)
-  toolVersion: "1.0.2", // optional; defaults to package.json version
+  toolVersion: "1.1.0", // optional; defaults to package.json version
 });
 console.log(session.url); // http://127.0.0.1:<port>/?token=...
 await session.close();

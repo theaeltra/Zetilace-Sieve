@@ -76,7 +76,7 @@ Use `sieve <command> --help` for the exact options of the installed version.
 | `sieve impact <pkg> <from> <to>`                   | Diff a package's public `.d.ts` API surface and map affected call sites in the consumer repository.                                                                                                                               |
 | `sieve intel sync --from <path>`                   | Import a local OSV snapshot into the local SQLite intel cache. No network fetch is performed.                                                                                                                                     |
 | `sieve intel status`                               | Inspect the local intel cache status.                                                                                                                                                                                             |
-| `sieve ui [--port <n>] [--cwd <path>] [--no-open]` | Serve the local-only dashboard workbench on `127.0.0.1` with a per-run token. Requires the built `@zetilace/sieve-ui` package.                                                                                                    |
+| `sieve ui [--port <n>] [--cwd <path>] [--no-open]` | Serve the local-only offline dashboard workbench on `127.0.0.1` with a per-run token. Powered by the `@zetilace/sieve-ui` dependency.                                                                                             |
 
 ### Inputs and formats
 

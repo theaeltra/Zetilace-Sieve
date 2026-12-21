@@ -10,7 +10,9 @@ root_project_name/
 │   ├── reachability/   # @zetilace/sieve-reachability — lazy TS call-graph proofs (v0.2)
 │   ├── impact/         # @zetilace/sieve-impact — .d.ts API surface diff (v0.3)
 │   ├── reporter/       # @zetilace/sieve-reporter — JSON, SARIF, editorial HTML
-│   ├── cli/            # @zetilace/sieve — thin CLI entrypoint (zsieve / sieve)
+│   ├── cli/            # @zetilace/sieve — thin CLI entrypoint (zsieve / sieve / zs)
+│   ├── sieve-ui/       # @zetilace/sieve-ui — local-only offline dashboard workbench
+│   ├── resolver-wasi/  # @zetilace/sieve-resolver-wasi — Android/Termux WASI fallback
 │   └── mcp/            # @zetilace/sieve-mcp — optional MCP server (v0.3)
 ├── fixtures/           # Deterministic test repositories
 │   ├── node-basic/

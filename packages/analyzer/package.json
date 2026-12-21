@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-analyzer",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "AST usage analyzer for Zetilace Sieve \u2014 oxc parsing, module resolution, and framework adapters.",
   "license": "MIT",
   "author": "Zetilace Group",

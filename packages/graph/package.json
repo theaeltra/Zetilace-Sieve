@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-graph",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Deterministic dependency graph engine for Zetilace Sieve \u2014 manifests, lockfiles, shortest paths, cycles, and duplicate detection.",
   "license": "MIT",
   "author": "Zetilace Group",

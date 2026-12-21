@@ -1,6 +1,6 @@
 {
   "name": "@zetilace/sieve-resolver-wasi",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Android WASI fallback binding for Zetilace Sieve's oxc-resolver integration.",
   "license": "MIT",
   "author": "Zetilace Group",

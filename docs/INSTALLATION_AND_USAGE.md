@@ -1,6 +1,6 @@
 # Installation and Usage Guide
 
-This guide covers installation and command usage for **Zetilace Sieve v1.0.2 (LTS)** with npm, pnpm, Yarn, and Bun, plus the optional MCP server.
+This guide covers installation and command usage for the published npm packages at **v1.0.2** and the **v1.1.0 GitHub source release**. npm installation examples remain on v1.0.2 because v1.1.0 has not been published to npm.
 
 - CLI package: [`@zetilace/sieve`](https://www.npmjs.com/package/@zetilace/sieve)
 - MCP package: [`@zetilace/sieve-mcp`](https://www.npmjs.com/package/@zetilace/sieve-mcp)
@@ -10,10 +10,10 @@ This guide covers installation and command usage for **Zetilace Sieve v1.0.2 (LT
 
 - **Node.js `>=22.18.0`** is required to run Sieve. Use Node.js as the execution runtime, including when Bun is used to install packages.
 - Supported package managers for installation: npm, pnpm, Yarn, and Bun.
-- `v1.0.2` is the current LTS release for all supported platforms: macOS, Linux, Windows, and Android/Termux ARM64. The npm `latest` and `lts` dist-tags point to `1.0.2`.
+- The latest GitHub source release is `v1.1.0`, for macOS, Linux, Windows, and Android/Termux ARM64. The latest published npm release remains `v1.0.2` (LTS); npm install commands below use that version.
 - Sieve is local-first. It does not upload project files or make network requests during analysis. Package managers need registry access to install the published packages; OSV data is imported separately from a local snapshot.
 - Android/Termux ARM64 is supported starting with v1.0.1. The analyzer uses an optional Android-only WASI resolver fallback when the native resolver cannot load.
-- The JSON report contract remains `schemaVersion: "1.0.0"` across package release `1.0.2`.
+- The JSON report contract remains `schemaVersion: "1.0.0"` in both the npm v1.0.2 release and GitHub source v1.1.0.
 
 Check the active runtime before installing:
 
@@ -23,7 +23,7 @@ node --version
 
 ## 2. Install the CLI
 
-Install Sieve locally in the repository you want to analyze. Pinning `1.0.2` makes the setup reproducible; omit `@1.0.2` or use `@lts` to follow the LTS release line.
+Install Sieve locally in the repository you want to analyze. Pinning `1.0.2` makes the setup reproducible; omit `@1.0.2` to follow the current `latest` release line.
 
 ### npm
 
@@ -120,6 +120,9 @@ sieve unused .
 sieve cycles .
 sieve reach . --cache-dir .sieve -l id -H -o
 sieve impact report-kit ./before.tgz ./after.tgz --dir . -H -o
+
+# Local-only offline dashboard workbench (v1.1.0 source build only; Ctrl+C stops)
+sieve ui --cwd . --no-open
 ```
 
 | Shortcut | Meaning |
@@ -367,6 +370,24 @@ sieve impact report-kit ./before.tgz ./after.tgz --dir . --format html --out imp
 sieve impact report-kit ./before.tgz ./after.tgz --dir . -H -l id -o
 ```
 
+### `ui` — local-only offline dashboard workbench (GitHub source v1.1.0)
+
+The `ui` command is included in the v1.1.0 GitHub source release, but not the currently published npm v1.0.2 package. Build the v1.1.0 source checkout to use it; npm publication is separate.
+
+```bash
+sieve ui [--port <n>] [--cwd <path>] [--no-open]
+```
+
+Starts an offline dashboard on `127.0.0.1` (never `0.0.0.0`) with a per-run token in the session URL. The browser client is bundled locally, served over the loopback server with a self-only CSP, and makes no external requests or telemetry calls. Opening the session URL exchanges the token for an `HttpOnly; SameSite=Strict` cookie; `SIGINT`/`SIGTERM` shut down cleanly.
+
+| Option | Description |
+| :--- | :--- |
+| `--port <n>` | Loopback port `0–65535`; default `0` chooses an ephemeral free port |
+| `--cwd <path>` | Repository directory to serve (must contain `package.json`); default `.` |
+| `--no-open` | Do not attempt to open the session URL in the default browser |
+
+The workbench exposes the real registry of CLI commands with an Equivalent CLI preview, Table and interactive layered Route Graph result views, Inspector evidence, SSE Console, EN/ID and Light/Dark modes, responsive mobile navigation, and in-memory exports. Runs and logs are session-local. `ui` is powered by `@zetilace/sieve-ui`, installed as a dependency of `@zetilace/sieve`.
+
 ## 6. Exit codes and CI usage
 
 | Code | Meaning |
@@ -466,7 +487,7 @@ All tools are read-only, validate strict input schemas, return deterministic JSO
 - Use a supported Node.js version even if another tool is used to install packages.
 - Yarn Plug'n'Play and strict package-manager isolation are supported where the manager exposes declared dependencies to Node's package resolution. If a PnP environment cannot expose a package binary, use `yarn run sieve` from the project or Yarn's `node` wrapper.
 - For Bun, install with Bun but launch the CLI using Node.js as shown above.
-- On Android/Termux ARM64, use v1.0.1 or later (v1.0.2 is the current LTS). Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
+- On Android/Termux ARM64, use v1.0.1 or later. The published npm release is v1.0.2; the GitHub source release is v1.1.0. Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
 - For troubleshooting, capture `node --version`, package-manager version, OS/CPU (`node -p '`${process.platform}/${process.arch}`'`), the exact install command, and the complete error output.
 
 ## 9. Build and verify from source
