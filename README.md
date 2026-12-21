@@ -72,7 +72,7 @@ Binary `bun.lockb` files are not supported; Sieve reports an explicit input erro
 
 ## Release and documentation
 
-Latest GitHub source release: **v1.1.0**, for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64). It adds the local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`), the interactive layered Route Graph, and package hygiene updates while retaining the v1.0.2 capabilities. This release is not published to npm; the latest published npm version remains **1.0.2**. The JSON contract remains `schemaVersion: 1.0.0`.
+Latest GitHub source and npm release: **v1.1.0**, for all supported platforms (macOS, Linux, Windows, and Android/Termux ARM64). It adds the local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`), the interactive layered Route Graph, and package hygiene updates while retaining the v1.0.2 capabilities. The `latest` npm dist-tag points to **1.1.0**; the `lts` dist-tag remains **1.0.2**. The JSON contract remains `schemaVersion: 1.0.0`.
 
 - [Installation and complete command guide](docs/INSTALLATION_AND_USAGE.md)
 - [Product specification](docs/SPEC.md)

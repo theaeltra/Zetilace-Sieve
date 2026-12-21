@@ -1,6 +1,6 @@
 # Installation and Usage Guide
 
-This guide covers installation and command usage for the published npm packages at **v1.0.2** and the **v1.1.0 GitHub source release**. npm installation examples remain on v1.0.2 because v1.1.0 has not been published to npm.
+This guide covers installation and command usage for the published npm packages and the **v1.1.0 GitHub source release**. The latest npm release is `1.1.0`; its `latest` dist-tag points to `1.1.0`, while the `lts` dist-tag remains at `1.0.2`. Examples below use the latest npm version.
 
 - CLI package: [`@zetilace/sieve`](https://www.npmjs.com/package/@zetilace/sieve)
 - MCP package: [`@zetilace/sieve-mcp`](https://www.npmjs.com/package/@zetilace/sieve-mcp)
@@ -10,10 +10,10 @@ This guide covers installation and command usage for the published npm packages 
 
 - **Node.js `>=22.18.0`** is required to run Sieve. Use Node.js as the execution runtime, including when Bun is used to install packages.
 - Supported package managers for installation: npm, pnpm, Yarn, and Bun.
-- The latest GitHub source release is `v1.1.0`, for macOS, Linux, Windows, and Android/Termux ARM64. The latest published npm release remains `v1.0.2` (LTS); npm install commands below use that version.
+- The latest GitHub source and npm release is `v1.1.0`, for macOS, Linux, Windows, and Android/Termux ARM64. npm's `latest` dist-tag is `1.1.0`; its `lts` dist-tag remains `1.0.2`. Install commands below use `1.1.0`.
 - Sieve is local-first. It does not upload project files or make network requests during analysis. Package managers need registry access to install the published packages; OSV data is imported separately from a local snapshot.
 - Android/Termux ARM64 is supported starting with v1.0.1. The analyzer uses an optional Android-only WASI resolver fallback when the native resolver cannot load.
-- The JSON report contract remains `schemaVersion: "1.0.0"` in both the npm v1.0.2 release and GitHub source v1.1.0.
+- The JSON report contract remains `schemaVersion: "1.0.0"` in both the npm and GitHub source v1.1.0 releases.
 
 Check the active runtime before installing:
 
@@ -23,26 +23,26 @@ node --version
 
 ## 2. Install the CLI
 
-Install Sieve locally in the repository you want to analyze. Pinning `1.0.2` makes the setup reproducible; omit `@1.0.2` to follow the current `latest` release line.
+Install Sieve locally in the repository you want to analyze. Pinning `1.1.0` makes the setup reproducible; omit `@1.1.0` to follow the current `latest` release line. Use `@1.0.2` only if you specifically need the LTS line.
 
 ### npm
 
 ```bash
-npm install --save-dev @zetilace/sieve@1.0.2
+npm install --save-dev @zetilace/sieve@1.1.0
 npm exec -- sieve --version
 ```
 
 ### pnpm
 
 ```bash
-pnpm add --save-dev @zetilace/sieve@1.0.2
+pnpm add --save-dev @zetilace/sieve@1.1.0
 pnpm exec sieve --version
 ```
 
 ### Yarn
 
 ```bash
-yarn add --dev @zetilace/sieve@1.0.2
+yarn add --dev @zetilace/sieve@1.1.0
 yarn run sieve --version
 ```
 
@@ -51,7 +51,7 @@ yarn run sieve --version
 Bun can install the package, while Node.js remains the supported runtime for execution:
 
 ```bash
-bun add --dev @zetilace/sieve@1.0.2
+bun add --dev @zetilace/sieve@1.1.0
 node ./node_modules/@zetilace/sieve/dist/index.js --version
 ```
 
@@ -61,13 +61,13 @@ These commands download the CLI into the package manager's temporary execution c
 
 ```bash
 # npm
-npm exec --yes --package=@zetilace/sieve@1.0.2 -- sieve --version
+npm exec --yes --package=@zetilace/sieve@1.1.0 -- sieve --version
 
 # pnpm
-pnpm dlx @zetilace/sieve@1.0.2 --version
+pnpm dlx @zetilace/sieve@1.1.0 --version
 
 # Yarn
-yarn dlx @zetilace/sieve@1.0.2 --version
+yarn dlx @zetilace/sieve@1.1.0 --version
 ```
 
 For Bun, use the Bun install steps above and invoke the installed CLI through Node.js. Do not force the CLI to run under Bun; Node.js is the documented runtime.
@@ -370,9 +370,9 @@ sieve impact report-kit ./before.tgz ./after.tgz --dir . --format html --out imp
 sieve impact report-kit ./before.tgz ./after.tgz --dir . -H -l id -o
 ```
 
-### `ui` — local-only offline dashboard workbench (GitHub source v1.1.0)
+### `ui` — local-only offline dashboard workbench (v1.1.0)
 
-The `ui` command is included in the v1.1.0 GitHub source release, but not the currently published npm v1.0.2 package. Build the v1.1.0 source checkout to use it; npm publication is separate.
+The `ui` command is included in both the v1.1.0 GitHub source release and the published `@zetilace/sieve@1.1.0` npm package.
 
 ```bash
 sieve ui [--port <n>] [--cwd <path>] [--no-open]
@@ -401,7 +401,7 @@ Example CI step:
 
 ```bash
 npm ci
-npm exec --yes --package=@zetilace/sieve@1.0.2 -- sieve scan . \
+npm exec --yes --package=@zetilace/sieve@1.1.0 -- sieve scan . \
   --offline --format sarif --out sieve.sarif --fail-on phantom
 ```
 
@@ -413,16 +413,16 @@ The MCP companion is a separate package and is not included in the core CLI depe
 
 ```bash
 # npm
-npm install --save-dev @zetilace/sieve-mcp@1.0.2
+npm install --save-dev @zetilace/sieve-mcp@1.1.0
 
 # pnpm
-pnpm add --save-dev @zetilace/sieve-mcp@1.0.2
+pnpm add --save-dev @zetilace/sieve-mcp@1.1.0
 
 # Yarn
-yarn add --dev @zetilace/sieve-mcp@1.0.2
+yarn add --dev @zetilace/sieve-mcp@1.1.0
 
 # Bun package manager
-bun add --dev @zetilace/sieve-mcp@1.0.2
+bun add --dev @zetilace/sieve-mcp@1.1.0
 node ./node_modules/@zetilace/sieve-mcp/dist/index.js --version
 ```
 
@@ -464,7 +464,7 @@ Alternatively, launch through npm without a local MCP install:
   "mcpServers": {
     "sieve": {
       "command": "npx",
-      "args": ["--yes", "@zetilace/sieve-mcp@1.0.2", "--root", "/absolute/path/to/project"]
+      "args": ["--yes", "@zetilace/sieve-mcp@1.1.0", "--root", "/absolute/path/to/project"]
     }
   }
 }
@@ -487,7 +487,7 @@ All tools are read-only, validate strict input schemas, return deterministic JSO
 - Use a supported Node.js version even if another tool is used to install packages.
 - Yarn Plug'n'Play and strict package-manager isolation are supported where the manager exposes declared dependencies to Node's package resolution. If a PnP environment cannot expose a package binary, use `yarn run sieve` from the project or Yarn's `node` wrapper.
 - For Bun, install with Bun but launch the CLI using Node.js as shown above.
-- On Android/Termux ARM64, use v1.0.1 or later. The published npm release is v1.0.2; the GitHub source release is v1.1.0. Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
+- On Android/Termux ARM64, use v1.0.1 or later. The latest published npm and GitHub source release is v1.1.0; the npm `lts` dist-tag remains v1.0.2. Do not install the older v1.0.0 release on that platform; it included a WASI dependency with incompatible CPU metadata.
 - For troubleshooting, capture `node --version`, package-manager version, OS/CPU (`node -p '`${process.platform}/${process.arch}`'`), the exact install command, and the complete error output.
 
 ## 9. Build and verify from source

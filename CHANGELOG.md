@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [1.1.0] - 2026-12-21
 
 ### Release
-- GitHub source release `v1.1.0`; all ten workspace package manifests are versioned `1.1.0`, including the new local dashboard package `@zetilace/sieve-ui`. This GitHub release does not publish packages to npm; the published npm version remains `1.0.2`. Node.js `>=22.18.0` is required and the JSON contract remains `schemaVersion: "1.0.0"`. The product remains local-only with zero telemetry.
+- GitHub source release `v1.1.0`; all ten workspace package manifests are versioned `1.1.0`, including the new local dashboard package `@zetilace/sieve-ui`. The ten packages were subsequently published to npm at `1.1.0`; the `latest` dist-tag points to `1.1.0` and `lts` remains at `1.0.2`. Node.js `>=22.18.0` is required and the JSON contract remains `schemaVersion: "1.0.0"`. The product remains local-only with zero telemetry.
 
 ### Added
 - Local-only offline dashboard workbench (`zsieve ui` / `@zetilace/sieve-ui`): loopback `127.0.0.1` `node:http` server with per-run token auth and a Preact/Vite browser client covering command selection, parameter validation, Equivalent CLI preview, Table/Route Graph result views, Inspector, SSE console, EN/ID localization, light/dark themes, responsive mobile command drawer, and in-memory exports.
