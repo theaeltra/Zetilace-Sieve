@@ -2,6 +2,17 @@
   "name": "@zetilace/sieve",
   "version": "1.0.2",
   "description": "Zetilace Sieve CLI — deterministic, local-first dependency intelligence (zsieve / sieve / zs).",
+  "keywords": [
+    "dependency-analysis",
+    "supply-chain",
+    "typescript",
+    "javascript",
+    "static-analysis",
+    "vulnerability-reachability",
+    "offline",
+    "local-first",
+    "cli"
+  ],
   "license": "MIT",
   "author": "Zetilace Group",
   "repository": {
@@ -32,7 +43,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map"
   ],
   "publishConfig": {
     "access": "public"
@@ -49,6 +61,7 @@
     "@zetilace/sieve-intel": "workspace:*",
     "@zetilace/sieve-reachability": "workspace:*",
     "@zetilace/sieve-reporter": "workspace:*",
+    "@zetilace/sieve-ui": "workspace:*",
     "citty": "0.2.2",
     "valibot": "1.6.0"
   },

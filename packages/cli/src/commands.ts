@@ -42,6 +42,7 @@ import {
   unusedOptionsSchema,
   validateOptions,
 } from "./schemas.js";
+import { CLI_VERSION } from "./version.js";
 
 export const scanArgs = {
   dir: {
@@ -1190,6 +1191,101 @@ export const intelStatusCommand = defineCommand({
     } else {
       process.stdout.write(renderIntelStatusText(options.cacheDir, status));
     }
+    return 0;
+  },
+});
+
+export const uiArgs = {
+  port: {
+    type: "string",
+    default: "0",
+    description: "Loopback port for the local dashboard (0 chooses an ephemeral port)",
+  },
+  cwd: {
+    type: "string",
+    default: ".",
+    description: "Repository directory to serve (must contain package.json)",
+  },
+  open: {
+    type: "boolean",
+    default: true,
+    negativeDescription: "Do not open the dashboard in the browser automatically",
+    description: "Open the local dashboard in the default browser (best effort)",
+  },
+} satisfies ArgsDef;
+
+function parseUiPort(raw: string | undefined): number {
+  const value = (raw ?? "0").trim();
+  if (!/^\d+$/.test(value)) {
+    throw new CliInputError(`Invalid --port value: ${String(raw)} (expected an integer 0–65535).`);
+  }
+  const port = Number(value);
+  if (!Number.isSafeInteger(port) || port < 0 || port > 65535) {
+    throw new CliInputError(`Invalid --port value: ${String(raw)} (expected an integer 0–65535).`);
+  }
+  return port;
+}
+
+function waitForUiShutdown(close: () => Promise<void>): Promise<void> {
+  return new Promise((resolve) => {
+    let closing = false;
+    const shutdown = (): void => {
+      if (closing) {
+        return;
+      }
+      closing = true;
+      process.off("SIGINT", onSigint);
+      process.off("SIGTERM", onSigterm);
+      void close().finally(resolve);
+    };
+    const onSigint = (): void => shutdown();
+    const onSigterm = (): void => shutdown();
+    process.once("SIGINT", onSigint);
+    process.once("SIGTERM", onSigterm);
+  });
+}
+
+export const uiCommand = defineCommand({
+  meta: {
+    name: "ui",
+    description: "Launch the local-only offline dashboard for this repository",
+  },
+  args: uiArgs,
+  async run({ args }) {
+    const port = parseUiPort(args["port"]);
+    const cwd = typeof args.cwd === "string" && args.cwd.length > 0 ? args.cwd : ".";
+    let uiModule: typeof import("@zetilace/sieve-ui");
+    try {
+      uiModule = await import("@zetilace/sieve-ui");
+    } catch (error) {
+      throw new CliInputError(
+        `Unable to load @zetilace/sieve-ui: ${errorMessage(error)}. Run \`pnpm build\` before \`zsieve ui\`.`,
+      );
+    }
+    let session: Awaited<ReturnType<typeof uiModule.startUiServer>>;
+    try {
+      session = await uiModule.startUiServer({ port, cwd, toolVersion: CLI_VERSION });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.name === "UiInputError" || error.name === "PathSandboxError")
+      ) {
+        throw new CliInputError(error.message);
+      }
+      throw error;
+    }
+    const lines = [
+      "Zetilace Sieve — Local UI Workbench",
+      `Repository: ${session.repoRoot}`,
+      `Session URL: ${session.url}`,
+      `Local only on ${session.origin} (127.0.0.1) · zero telemetry · offline assets`,
+      "Press Ctrl+C to stop the local dashboard.",
+    ];
+    process.stdout.write(`${lines.join("\n")}\n`);
+    if (args.open !== false) {
+      uiModule.openUrlBestEffort(session.url);
+    }
+    await waitForUiShutdown(session.close);
     return 0;
   },
 });

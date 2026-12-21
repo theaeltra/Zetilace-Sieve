@@ -15,10 +15,12 @@ export default defineConfig({
       "@zetilace/sieve-impact": fromRoot("./packages/impact/src/index.ts"),
       "@zetilace/sieve-reporter": fromRoot("./packages/reporter/src/index.ts"),
       "@zetilace/sieve-mcp": fromRoot("./packages/mcp/src/index.ts"),
+      "@zetilace/sieve-ui": fromRoot("./packages/sieve-ui/src/index.ts"),
     },
   },
   test: {
     environment: "node",
+    globalSetup: ["./vitest.global-setup.ts"],
     include: ["packages/*/src/**/*.test.ts", "packages/*/test/**/*.test.ts"],
     passWithNoTests: false,
   },

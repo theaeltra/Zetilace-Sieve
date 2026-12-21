@@ -20,6 +20,11 @@ export interface ExtractFileOptions {
   filename?: string;
   /** Overrides extension-based language detection. */
   lang?: ParserLanguage;
+  /**
+   * Module prefix used for JSX runtime references (tsconfig `jsxImportSource`).
+   * Defaults to `"react"`.
+   */
+  jsxImportSource?: string;
 }
 
 export interface ExtractionResult {
@@ -147,10 +152,16 @@ function collectRequireAliases(program: ReturnType<typeof parseSync>["program"])
   return aliases;
 }
 
+function normalizeJsxImportSource(value: string | undefined): string {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : "react";
+}
+
 function oxcExtraction(
   parsed: ReturnType<typeof parseSync>,
   sourceText: string,
   filename: string,
+  jsxImportSource: string,
 ): ExtractionResult {
   const lineIndex = createLineIndex(sourceText);
   const requireAliases = collectRequireAliases(parsed.program);
@@ -317,7 +328,7 @@ function oxcExtraction(
   const hasJsx = firstJsxOffset !== undefined;
   if (firstJsxOffset !== undefined) {
     addReference(
-      "react/jsx-runtime",
+      `${jsxImportSource}/jsx-runtime`,
       "jsx-runtime",
       firstJsxOffset,
       "ADAPTER",
@@ -369,6 +380,7 @@ export async function extractFileImports(
 ): Promise<ExtractionResult> {
   const filename = options.filename ?? filePath;
   const language = options.lang ?? languageForFile(filePath);
+  const jsxImportSource = normalizeJsxImportSource(options.jsxImportSource);
   if (language === null) {
     return failedResult(filename, [`Unsupported source file extension: ${filename}`]);
   }
@@ -390,7 +402,7 @@ export async function extractFileImports(
   }
 
   if (parsed !== undefined) {
-    return oxcExtraction(parsed, sourceText, filename);
+    return oxcExtraction(parsed, sourceText, filename, jsxImportSource);
   }
 
   const flowEligible =
@@ -400,7 +412,7 @@ export async function extractFileImports(
     return failedResult(filename, errorMessages);
   }
 
-  const flow = await extractFlowWithBabel(sourceText, filename);
+  const flow = await extractFlowWithBabel(sourceText, filename, jsxImportSource);
   if (!flow.ok) {
     return failedResult(filename, errorMessages, flow.error ?? "unknown parser error");
   }

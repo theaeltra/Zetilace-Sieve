@@ -663,6 +663,76 @@ describe("analyzeUsage on a synthetic repository", () => {
     });
   });
 
+  it("honors tsconfig jsxImportSource through local extends chains", async () => {
+    await withTempRepo(async ({ dir, write }) => {
+      await write(
+        "package.json",
+        JSON.stringify({
+          name: "preact-ui",
+          dependencies: { preact: "^11.3.0", react: "^19.0.0" },
+        }),
+      );
+      await write(
+        "tsconfig.base.json",
+        JSON.stringify({
+          compilerOptions: { jsx: "react-jsx", jsxImportSource: "preact" },
+        }),
+      );
+      await write(
+        "tsconfig.json",
+        JSON.stringify({ extends: "./tsconfig.base.json", compilerOptions: { strict: true } }),
+      );
+      await write("src/App.tsx", "export const App = () => <main>hi</main>;\n");
+
+      const workspace: WorkspaceInfo = {
+        name: "preact-ui",
+        path: ".",
+        adapters: ["node"],
+        declaredDependencies: { preact: "^11.3.0", react: "^19.0.0" },
+        declaredDevDependencies: {},
+        declaredPeerDependencies: {},
+        declaredOptionalDependencies: {},
+      };
+      const makeNode = (name: string): DependencyNode => ({
+        id: `${name}@1.0.0`,
+        name,
+        version: "1.0.0",
+        isInternal: false,
+        isDevOnly: false,
+        isOptional: false,
+        directInWorkspaces: ["preact-ui"],
+        minDepth: 1,
+      });
+      const edges: DependencyEdge[] = ["preact", "react"].map((name) => ({
+        from: "workspace:preact-ui",
+        to: `${name}@1.0.0`,
+        kind: "dependencies",
+      }));
+      const graph: DependencyGraph = {
+        lockfile: "none",
+        workspaces: [workspace],
+        nodes: [makeNode("preact"), makeNode("react")],
+        edges,
+        cycles: [],
+        duplicates: [],
+      };
+
+      const result = await analyzeUsage(dir, graph);
+      const preact = requireRecord(result.usage, "preact-ui", "preact");
+      expect(preact.status).toBe("USED");
+      expect(preact.runtimeUsed).toBe(true);
+      expect(preact.evidence[0]).toMatchObject({
+        file: "src/App.tsx",
+        specifier: "preact/jsx-runtime",
+        importKind: "jsx-runtime",
+        proof: "ADAPTER",
+      });
+      const react = requireRecord(result.usage, "preact-ui", "react");
+      expect(react.status).toBe("UNUSED");
+      expect(result.diagnostics).toEqual([]);
+    });
+  });
+
   it("excludes nested foreign projects that are not workspaces", async () => {
     await withTempRepo(async ({ dir, write }) => {
       await write(

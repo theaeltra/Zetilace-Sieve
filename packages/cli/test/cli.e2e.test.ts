@@ -1,22 +1,13 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 300_000 });
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const CLI_ENTRY = path.join(REPO_ROOT, "packages/cli/dist/index.js");
-const DIST_ARTIFACTS = [
-  CLI_ENTRY,
-  path.join(REPO_ROOT, "packages/graph/dist/index.js"),
-  path.join(REPO_ROOT, "packages/analyzer/dist/index.js"),
-  path.join(REPO_ROOT, "packages/intel/dist/index.js"),
-  path.join(REPO_ROOT, "packages/reachability/dist/index.js"),
-  path.join(REPO_ROOT, "packages/impact/dist/index.js"),
-  path.join(REPO_ROOT, "packages/reporter/dist/index.js"),
-];
 
 const FIXTURES = ["node-basic", "react-vite", "nextjs-app", "expo-rn", "pnpm-monorepo"] as const;
 type FixtureName = (typeof FIXTURES)[number];
@@ -99,17 +90,6 @@ const TRACE_TARGETS: Record<FixtureName, string> = {
   "expo-rn": "expo",
   "pnpm-monorepo": "ms",
 };
-
-function ensureBuiltArtifacts(): void {
-  if (DIST_ARTIFACTS.every((artifact) => fs.existsSync(artifact))) {
-    return;
-  }
-  execFileSync("pnpm", ["build"], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-}
 
 function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
@@ -197,10 +177,6 @@ function syncReachabilityCache(cacheDir: string): void {
 }
 
 const tempRoot = fs.mkdtempSync(path.join(REPO_ROOT, ".tmp-cli-e2e-"));
-
-beforeAll(() => {
-  ensureBuiltArtifacts();
-});
 
 afterAll(() => {
   fs.rmSync(tempRoot, { recursive: true, force: true });

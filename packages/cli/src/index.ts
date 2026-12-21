@@ -3,7 +3,7 @@
  * `@zetilace/sieve` CLI entrypoint (`zsieve`, aliases `sieve`, `zs`).
  *
  * Commands: `scan`, `trace` (`why`), `unused`, `cycles`, `report` (`html`),
- * `reach`, `impact`, `intel sync`, `intel status`.
+ * `reach`, `impact`, `intel sync`, `intel status`, and local `ui`.
  * Exit codes: `0` clean/passed, `1` policy threshold triggered,
  * `2` input/configuration error, `3` unexpected internal error.
  */
@@ -34,6 +34,8 @@ import {
   scanCommand,
   traceArgs,
   traceCommand,
+  uiArgs,
+  uiCommand,
   unusedArgs,
   unusedCommand,
 } from "./commands.js";
@@ -60,6 +62,7 @@ export const rootCommand = defineCommand({
     reach: reachCommand,
     impact: impactCommand,
     intel: intelCommand,
+    ui: uiCommand,
   },
 });
 
@@ -77,6 +80,7 @@ const KNOWN_COMMANDS = new Set([
   "reach",
   "impact",
   "intel",
+  "ui",
   ...Object.keys(COMMAND_ALIASES),
 ]);
 
@@ -101,6 +105,8 @@ QUICK COMMANDS
   zsieve impact <pkg> <from> <to> Diff public .d.ts APIs and map affected call sites
   zsieve intel sync --from <dir>  Import offline OSV snapshot into the local SQLite cache
   zsieve intel status             Show local intel cache status
+  zsieve ui [--port <n>] [--cwd <path>] [--no-open]
+                                  Launch the local-only offline dashboard (Ctrl+C stops)
 
 SHARED SHORTHANDS
   -f, --format <table|json|html|sarif>   Output format (table aliases text)
@@ -115,7 +121,7 @@ SHARED SHORTHANDS
 
 COMMANDS
   scan, trace (why), unused, cycles, report (html), reach, impact,
-  intel (sync, status)
+  intel (sync, status), ui
 
 Run \`zsieve <command> --help\` for full command options.
 `;
@@ -294,6 +300,13 @@ async function dispatch(rawArgs: readonly string[]): Promise<number> {
       throw new CliInputError(
         `Unknown intel subcommand: ${subcommand}. Run \`zsieve intel --help\` for usage.`,
       );
+    }
+    case "ui": {
+      if (hasHelpFlag(rest)) {
+        await printUsage(uiCommand, rootCommand);
+        return 0;
+      }
+      return runStrict(uiCommand, uiArgs, rest, "ui", { maxPositionals: 0 });
     }
     default:
       throw new CliInputError(`Unknown command: ${first}. Run \`zsieve --help\` for usage.`);

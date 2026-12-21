@@ -376,6 +376,26 @@ describe("extractFileImports", () => {
     expect(brokenFlow.diagnostics[0]?.message).toContain("@babel/parser fallback");
   });
 
+  it("attributes JSX runtime references to a custom jsxImportSource", async () => {
+    const line = "export const App = () => <main>hi</main>;";
+    const result = await extractFileImports("src/app.tsx", line, {
+      filename: "src/app.tsx",
+      jsxImportSource: "preact",
+    });
+    expect(result.parseMode).toBe("oxc");
+    expect(result.hasJsx).toBe(true);
+    expect(result.references).toEqual([
+      {
+        specifier: "preact/jsx-runtime",
+        importKind: "jsx-runtime",
+        line: 1,
+        column: sourceLineColumn(line, "<main"),
+        proof: "ADAPTER",
+        note: "JSX syntax present",
+      },
+    ]);
+  });
+
   it("parses JSX inside plain .js files and maps extensions deterministically", async () => {
     expect(languageForFile("src/a.ts")).toBe("ts");
     expect(languageForFile("src/a.d.ts")).toBe("ts");

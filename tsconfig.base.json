@@ -2,7 +2,9 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "moduleDetection": "force",
@@ -37,7 +39,8 @@
       "@zetilace/sieve-reachability": ["./packages/reachability/src/index.ts"],
       "@zetilace/sieve-impact": ["./packages/impact/src/index.ts"],
       "@zetilace/sieve-reporter": ["./packages/reporter/src/index.ts"],
-      "@zetilace/sieve-mcp": ["./packages/mcp/src/index.ts"]
+      "@zetilace/sieve-mcp": ["./packages/mcp/src/index.ts"],
+      "@zetilace/sieve-ui": ["./packages/sieve-ui/src/index.ts"]
     }
   }
 }
